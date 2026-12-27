@@ -742,6 +742,11 @@ if (teil("58")) {   // Fassung 67: Rat zu Angriffen erst ab guter Aussicht
   let n = 0; for (const c of ["CHN", "GER", "JPN"]) { const S = g.neuesSpiel(c, { schritt: "woche" }); for (let r = 0; r < 8 && S.n[c].lebt; r++) { const E = g.vorschlaege(S).filter(t => /^Greift /.test(t)).flatMap(t => g.deute(S, t).aktionen).filter(a => a.art === "angriff"); for (const a of E) { n++; const z = g.ziele(S).find(z => z.i === a.ziel); soll(z && z.p >= g.RATAB, `${c}: Rat zu Angriff mit ${z?.p}`); } g.runde(S, E, 6, g.leer()); } } soll(n > 3, "Kein Angriffsrat zum Prüfen " + n);
   // Große Schäden: Der Minister streckt die Reparatur, bis sie ins Budget passt, statt sie liegen zu lassen
   const S = g.neuesSpiel("GER"), i = g.LAND.GER.haupt; g.autoSetz(S, "rep", "an", 1); g.autoSetz(S, "rep", "b", 10); S.w.GER.gold = 3000; schade(S, i, "fabrik", .9); const K = g.repKosten(S, i, "fabrik"); g.autoRunde(S, g.leer()); const q = S.ws.find(q => q.am === "rep"), B = g.autoGeld(S, "rep");
-  soll(q && K / Math.max(1, g.repDauer(S, i, "fabrik")) > B && q.K / q.d <= B * 1.01 && q.d <= 6.01, "Reparatur nicht gestreckt: " + JSON.stringify([K, B, q?.d]));
+  soll(q && K / Math.max(1, g.repDauer(S, i, "fabrik")) > B && q.d / g.wsV(S, q) <= 6.01, "Reparatur nicht gestreckt: " + JSON.stringify([K, B, q?.d]));
+  if (q) {
+    const geplant = g.autoLauf(S, "rep");
+    for (let w = 0; w < 4; w++) g.wsSchritt(S, g.leer(), .25);
+    soll(q.bez > 0 && q.bez <= geplant + .01 && geplant <= B, "Reparatur über Monatsbudget: " + JSON.stringify([B, geplant, q.bez]));
+  }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
