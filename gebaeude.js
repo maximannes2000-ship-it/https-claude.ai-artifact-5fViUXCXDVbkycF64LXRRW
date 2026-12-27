@@ -69,7 +69,10 @@ function gebMessen(S, i) {
 function gebVorschau(S, i, k, ziel = 1) {
   provinzStart(S); const c = S.b[i], vor = JSON.stringify([S.geb[i] ?? null, S.gz?.[i] ?? null, S.w[c].raff ?? null, S.gx?.[i] ?? null]), a = gebMessen(S, i); let b; try { if (ziel === "rep") { if (S.gz[i]?.[k]) delete S.gz[i][k].d; } else if (ziel === "aus") ((S.gz[i] ??= {})[k] ??= {}).aus = 1; else if (ziel === "an") { if (S.gz[i]?.[k]) delete S.gz[i][k].aus; } else { const G = S.geb[i] ??= {}; G[k] = (G[k] || 0) + ziel; } landRaff(S); gebRechne(S, i); b = gebMessen(S, i); }
   finally { const [G, Z, r, x] = JSON.parse(vor); if (G) S.geb[i] = G; else delete S.geb[i]; if (Z) S.gz[i] = Z; else delete S.gz[i]; if (r == null) delete S.w[c].raff; else S.w[c].raff = r; if (x) (S.gx ??= {})[i] = x; else if (S.gx) delete S.gx[i]; landRaff(S); }
-  const o = []; for (const id in a) { const x = a[id], y = b[id]; if (Math.abs(y.v - x.v) < 1e-9 || x.f(x.v) === y.f(y.v)) continue; o.push({ n: x.n, vor: x.f(x.v), nach: y.f(y.v), gut: (y.v > x.v) !== (id === "oel"), land: !!x.land }); } return o;
+  return gebVergleich(a, b);
+}
+function gebVergleich(a, b) {
+  const o = []; for (const id in a) { const x = a[id], y = b[id]; if (!y) continue; if (Math.abs(y.v - x.v) < 1e-9 || x.f(x.v) === y.f(y.v)) continue; o.push({ n: x.n, vor: x.f(x.v), nach: y.f(y.v), gut: (y.v > x.v) !== (id === "oel"), land: !!x.land }); } return o;
 }
 // Alles für das Aktionsfenster eines Gebäudes
 function gebInfo(S, i, k) {
@@ -84,3 +87,11 @@ const luftSchutz = (S, i) => Math.min(.8, gebWirk(S, i, "flak") * .15 + REG[i].n
 const radarWeite = (S, i) => { const r = gebWirk(S, i, "radar"); return r > 0 ? 250 + r * 150 : 0; };
 function radarOrte(S, c) { const o = []; for (const i of gebOrte(S)) if (S.b[i] === c && gebStufe(S, +i, "radar") > 0) { const w = radarWeite(S, +i); if (w) o.push([+i, w]); } return o; }
 const radarSieht = (S, c, j) => radarOrte(S, c).some(([i, w]) => km(i, j) <= w);
+
+// Erst nach der Fertigstellung messen. Auch Strommangel und Schäden zählen.
+function bauErgebnis(S, i, k, vorher) {
+  if (S.gz?.[i]?.[k]?.aus) return "Der Betrieb ist stillgelegt. Nimm ihn wieder in Betrieb, damit der Ausbau wirkt.";
+  const werte = gebVergleich(vorher, gebMessen(S, i));
+  const auswahl = [werte.find(x => x.gut), werte.find(x => !x.gut) || werte.filter(x => x.gut)[1]].filter(Boolean);
+  return auswahl.length ? auswahl.map(x => x.n + ": " + x.vor + " → " + x.nach + ".").join(" ") : "Grundwirkung: " + BAUT[k].t + ".";
+}
