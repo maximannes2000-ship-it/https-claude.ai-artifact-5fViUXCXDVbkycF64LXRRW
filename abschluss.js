@@ -6,7 +6,10 @@ const rundenName = S => RUNDENNAME[S.regeln?.schritt] || RUNDENNAME.monat;
 
 // --- Baukosten: was ein Projekt im nächsten Monat voraussichtlich kostet ---
 function bauRate(S, p) {
-  if (p.pause) return p.kosten * .004; const soll = Math.min(1 - p.f, 1 / p.d * p.tempo * bauTempo(S, p.c) * exProj(S, p) * klemm(p.q ?? 1, .1, 1)), rest = Math.max(0, p.kosten - p.bez);
+  // projektSchritt setzt im Exil alle Zahlungen aus und hebt bei Rückkehr nur die Exilpause auf.
+  if (S.n[p.c].exil) return 0;
+  if (p.pause && !p.exil) return p.kosten * .004;
+  const soll = Math.min(1 - p.f, 1 / p.d * p.tempo * bauTempo(S, p.c) * exProj(S, p) * klemm(p.q ?? 1, .1, 1)), rest = Math.max(0, p.kosten - p.bez);
   return Math.min(rest, rest * soll / Math.max(1e-9, 1 - p.f)) * (p.tempo > 1 ? 1.25 : 1);
 }
 const bauLuft = (S, c) => klemm(1 - (mangelVon(S, c, "fa") + mangelVon(S, c, "ing")) / 2, .2, 1);   // fehlende Fachkräfte bremsen von Anfang an
