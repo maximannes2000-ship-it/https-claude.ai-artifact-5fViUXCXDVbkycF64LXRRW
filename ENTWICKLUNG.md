@@ -355,3 +355,9 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 ## Fassung 66 (2026-12-27, 13-Uhr-Lauf)
 - Übernommen von ChatGPT (GitHub, Pull Request 4): `gebMessen` nimmt für den Luftschutz immer `luftSchutz`, damit Vorschau und Bericht Stellungen in Nachbarprovinzen mitzählen. Prüfung in Teil 31.
 - provinz.js `verlustNah(S, i)`: Nebenan steht ein überlegener Feind. Dann zählt der Bauwert von Betrieben nur ein Viertel (Rat, Minister und andere Länder), Wehrbauten (`WEHRBAU`) bleiben. `bautHinweis` warnt den Spieler, aber nur vor Truppen, die er sieht. Werften zählen für Länder ohne Flotte (Stufe 0) weniger. Prüfung Teil 57.
+
+## Fassung 67 (2026-12-27, 14-Uhr-Lauf)
+- Übernommen von ChatGPT (GitHub, Pull Request 5): `bautHinweis` nennt Frontgefahr und Strommangel zusammen, vorher verdeckte die Frontwarnung den Strom (Fehler aus Fassung 66).
+- regeln.js `RATAB` = 0,4: Ab dieser Aussicht rät der Stab zum Angriff, vorher ab 0,3. Gemessen über je fünf Partien mit 16 Wochen: China behält 63 statt 44 % seines Heeres und gewinnt 3,2 statt 1,2 Provinzen, Deutschland gegen Frankreich unverändert (werkzeuge/angriffsrat.js). Von Hand kann der Spieler weiter jeden Angriff befehlen. Prüfung Teil 58.
+- Prüfteil 27 vergleicht mit und ohne Löhne jetzt bei gleichem Zufall und schwankt nicht mehr. Neues Werkzeug textscan.js sucht auf allen Seiten nach fehlerhaften Texten.
+- amtsauto.js: Passt eine große Reparatur nicht ins Monatsbudget des Ministers, wird sie auf bis zu sechs Monate gestreckt. Vorher begann sie nie, seit den teureren Fabriken (Fassung 65) häufiger. Dadurch fiel Prüfteil 34 oft durch, das war kein Zufall. Prüfung Teil 58.

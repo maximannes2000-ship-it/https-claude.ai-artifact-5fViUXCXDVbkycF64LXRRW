@@ -425,8 +425,9 @@ if (teil("27")) {   // Fassung 39: Löhne und Geld drucken
   for (const k in g.LOHN) soll(nm(g.staatText("lohn", k)) === "staat:lohn:" + k, "Knopf Löhne " + k); for (const v of [1, 2]) soll(nm(g.staatText("druck", v)) === "staat:druck:" + v, "Knopf Geld " + v); soll(g.deute(S, "Druckt kein Geld").aktionen.every(a => !/druck/.test(a.name || "")), "Druckt kein Geld");
   const I = g.invGruende(S, "SWE").ziel; los("Erhöht die Löhne"); soll(w.lohn === "hoch" && g.invGruende(S, "SWE").ziel < I - 3, "Löhne ohne Folge für Betriebe"); soll(JSON.parse(JSON.stringify(S)).w.SWE.lohn === "hoch" && g.gesetzListe(S, "SWE").join() === "Höhere Löhne", "Löhne nicht gespeichert"); los("Gebt die Löhne frei"); soll(!w.lohn, "Löhne nicht frei");
   const T = JSON.parse(JSON.stringify(S)), b = g.bipVon(S, "SWE"), g0 = w.gold, i0 = w.infl; const x = g.druckeGeld(S, "SWE", 1); soll(Math.abs(w.gold - g0 - b * .01) < .01 && Math.abs(w.infl - i0 - 3) < .01 && x > 0, "Druck falsch gerechnet"); soll(g.druckZu(S, "SWE", 1), "Zweimal im Monat gedruckt"); w.infl = 28; w.druck = -9; soll(g.druckZu(S, "SWE", 1), "Grenze fehlt");
-  const D = ["woche", "monat", "quartal"].map(schritt => { const m = an => { let s = [0, 0]; for (let k = 0; k < 3; k++) { const X = g.neuesSpiel("SWE", { schritt }); if (an) X.w.SWE.lohn = "hoch"; for (let i = 0; i < { woche: 48, monat: 12, quartal: 4 }[schritt]; i++) g.runde(X, [], 6, g.leer()); s[0] += X.pol.SWE.g.gew / 3; s[1] += X.w.SWE.infl / 3; } return s; }; const a = m(1), z = m(0); return [a[0] - z[0], a[1] - z[1]]; });
-  soll(D.every(x => x[0] > 1 && x[0] < 12 && x[1] > .2 && x[1] < 2.5), "Löhne je Rundenlänge " + JSON.stringify(D)); if (process.env.V) console.log(D);
+  const zufall = Math.random, saat = k => { let s = k * 7919 + 13; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };   // mit und ohne Löhne derselbe Zufall
+  const D = ["woche", "monat", "quartal"].map(schritt => { const m = an => { let s = [0, 0]; for (let k = 0; k < 3; k++) { saat(k); const X = g.neuesSpiel("SWE", { schritt }); if (an) X.w.SWE.lohn = "hoch"; for (let i = 0; i < { woche: 48, monat: 12, quartal: 4 }[schritt]; i++) g.runde(X, [], 6, g.leer()); s[0] += X.pol.SWE.g.gew / 3; s[1] += X.w.SWE.infl / 3; } return s; }; const a = m(1), z = m(0); return [a[0] - z[0], a[1] - z[1]]; });
+  Math.random = zufall; soll(D.every(x => x[0] > 1 && x[0] < 12 && x[1] > .2 && x[1] < 2.5), "Löhne je Rundenlänge " + JSON.stringify(D)); if (process.env.V) console.log(D);
   { const X = g.neuesSpiel("SWE", { ki: "schwer" }); X.pol.FRA.g.gew = 20; X.w.FRA.infl = 2; for (let i = 0; i < 60 && !X.w.FRA.lohn; i++) g.kiGesetze(X, g.leer(), "FRA", 1); soll(X.w.FRA.lohn === "hoch", "Frankreich hebt Löhne nicht"); X.w.FRA.infl = 15; for (let i = 0; i < 20 && X.w.FRA.lohn === "hoch"; i++) g.kiGesetze(X, g.leer(), "FRA", 1); soll(X.w.FRA.lohn !== "hoch", "Löhne bleiben trotz Preisen"); }
 }
 const schade = (S, i, k, d) => { ((S.gz ??= {})[i] ??= {})[k] = { d }; g.gebRechne(S, i); };
@@ -719,10 +720,28 @@ if (teil("56")) {   // Fassung 64: nur Verbände melden, die wirklich abseits st
   const S = g.neuesSpiel("GER"); for (const k of g.TK) { const t = g.truppeText(k, 1), a = g.deute(S, t).aktionen[0]; soll(a?.art === "truppe" && a.name === k && (a.wert || 1) === 1, "Nicht verstanden: " + t); } soll(g.truppeText("aufk", 1) === "Stellt 1 Aufklärungseinheit auf" && g.truppeText("aufk", 2) === "Stellt 2 Aufklärungseinheiten auf", "Einzahl");
 }
 if (teil("57")) {   // Fassung 66: keine Betriebe direkt vor einem überlegenen Feind
+  // Eine Frontwarnung darf eine drohende Stromlücke nicht verdecken.
+  {
+    const T = g.neuesSpiel("POL"), i = REG.findIndex(r => r.n === "Posen");
+    const hinweis = () => g.gebInfo(T, i, "fabrik").hinweis;
+    soll(!hinweis().includes("Strom"), "Stromwarnung trotz ausreichender Leistung");
+    for (const k of ["fabrik", "ruest"]) soll(g.gebTat(T, i, k, "schlange").ok, "Bauauftrag in Posen fehlt");
+    const beide = hinweis();
+    soll(beide.includes("verloren gehen") && beide.includes("Strom") && beide.includes("57 %"), "Frontwarnung verdeckt die Stromlücke");
+    for (const c of g.feinde(T, "POL")) g.frieden(T, "POL", c);
+    const strom = hinweis();
+    soll(!strom.includes("verloren gehen") && strom.includes("57 %"), "Nach Frieden bleibt nur die Stromwarnung");
+  }
   const S = g.neuesSpiel("POL"), G = g.besitz(S, "POL").filter(i => g.verlustNah(S, i)); soll(G.length > 2 && G.every(i => g.REG[i].nb.some(j => g.krieg(S, "POL", S.b[j]))), "Bedrohte Provinzen Polens: " + G.length);
   for (const { i, k } of g.bauVorschlaege(S, 5)) soll(!G.includes(i) || g.WEHRBAU.has(k), "Betrieb vor dem Feind geraten: " + g.bautText(k, i));
   soll(/verloren gehen/.test(g.bautHinweis(S, G[0], "fabrik")) && !/verloren/.test(g.bautHinweis(S, G[0], "bunker")), "Hinweis vor dem Feind"); const w = g.bautWert(S, G[0], "bunker"); for (const x of g.feinde(S, "POL")) g.frieden(S, "POL", x); soll(!G.some(i => g.verlustNah(S, i)), "Gefahr trotz Frieden"); soll(w > 0, "Befestigung ohne Wert");
   for (const c of ["GER", "FRA", "SWE", "USA"]) { const T = g.neuesSpiel(c); soll(!g.besitz(T, c).some(i => g.verlustNah(T, i)), c + ": Gefahr ohne überlegenen Feind"); }
   { const T = g.neuesSpiel("GBR"), i = g.besitz(T, "GBR").find(i => g.REG[i].c && !g.bautSperre(T, i, "werft")), mit = g.bautWert(T, i, "werft"); T.n.GBR.flotte = 0; soll(mit > 0 && Math.abs(g.bautWert(T, i, "werft") / mit - .4) < 1e-6, "Werft ohne Flotte"); }
+}
+if (teil("58")) {   // Fassung 67: Rat zu Angriffen erst ab guter Aussicht
+  let n = 0; for (const c of ["CHN", "GER", "JPN"]) { const S = g.neuesSpiel(c, { schritt: "woche" }); for (let r = 0; r < 8 && S.n[c].lebt; r++) { const E = g.vorschlaege(S).filter(t => /^Greift /.test(t)).flatMap(t => g.deute(S, t).aktionen).filter(a => a.art === "angriff"); for (const a of E) { n++; const z = g.ziele(S).find(z => z.i === a.ziel); soll(z && z.p >= g.RATAB, `${c}: Rat zu Angriff mit ${z?.p}`); } g.runde(S, E, 6, g.leer()); } } soll(n > 3, "Kein Angriffsrat zum Prüfen " + n);
+  // Große Schäden: Der Minister streckt die Reparatur, bis sie ins Budget passt, statt sie liegen zu lassen
+  const S = g.neuesSpiel("GER"), i = g.LAND.GER.haupt; g.autoSetz(S, "rep", "an", 1); g.autoSetz(S, "rep", "b", 10); S.w.GER.gold = 3000; schade(S, i, "fabrik", .9); const K = g.repKosten(S, i, "fabrik"); g.autoRunde(S, g.leer()); const q = S.ws.find(q => q.am === "rep"), B = g.autoGeld(S, "rep");
+  soll(q && K / Math.max(1, g.repDauer(S, i, "fabrik")) > B && q.K / q.d <= B * 1.01 && q.d <= 6.01, "Reparatur nicht gestreckt: " + JSON.stringify([K, B, q?.d]));
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

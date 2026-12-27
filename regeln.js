@@ -899,8 +899,10 @@ const aufPump = S => { const w = S.w[S.ich]; return (w.kredit || 0) > 0 && (w.sp
 const forschungsRat = S => { if (techZiele(S, S.ich).length >= forschPlaetze(S, S.ich)) return ""; const M = techRat(S).find(M => !STAAT.fz.zu(S, M[0])); if (M) return staatText("fz", M[0]); const g = grundLuecke(S); return g && !S.w[S.ich].ff.includes(g.k) ? `Legt den Forschungsschwerpunkt auf ${RICHT[g.k]}` : ""; };
 // Ein wichtiger Rohstoff fehlt schon oder der Vorrat reicht keine drei Monate mehr
 const rohEng = S => gehandelt(S).some(k => { if (ROH[k][4] < .02) return false; const B = warenBilanz(S, k); return S.w[S.ich].deck[k] < .97 || B.netto < 0 && B.reicht < 3; });
+// Ab dieser Aussicht rät der Stab zum Angriff. Darunter kostet ein Angriff mehr Truppen, als er Land bringt (gemessen mit werkzeuge/angriffsrat.js)
+const RATAB = .4;
 function vorschlaegeRoh(S) {
-  const ich = S.ich, o = [], Z = ziele(S), K = machbareZiele(S, Z.filter(z => z.krieg && z.p > .3 && !kampfLaeuft(S, z.i)), 30), neulich = x => S.chronik.slice(-6).some(q => q.b?.includes(x)), F = feinde(S, ich), n = S.n[ich], W = werte(S), eben = c => S.chronik.slice(-4).some(q => q.b?.includes(`Greift ${akk(c)} an`)), feld = S.chronik.slice(-12).some(q => q.a);   // eben: gerade selbst angegriffen, feld: der Spieler führt von sich aus Angriffe
+  const ich = S.ich, o = [], Z = ziele(S), K = machbareZiele(S, Z.filter(z => z.krieg && z.p >= RATAB && !kampfLaeuft(S, z.i)), 30), neulich = x => S.chronik.slice(-6).some(q => q.b?.includes(x)), F = feinde(S, ich), n = S.n[ich], W = werte(S), eben = c => S.chronik.slice(-4).some(q => q.b?.includes(`Greift ${akk(c)} an`)), feld = S.chronik.slice(-12).some(q => q.a);   // eben: gerade selbst angegriffen, feld: der Spieler führt von sich aus Angriffe
   if (K.length) { const v = K[0].v, g = K.filter(z => z.v === v).slice(0, Math.min(3, angriffMax(S))).map(z => REG[z.i].n === LAND[v].name ? akk(v) : REG[z.i].n); o.push(`Greift ${aufz(g)} an`); const x = K.find(z => z.v !== v); if (x) o.push(`Stoßt auch gegen ${akk(x.v)} vor`); }
   const stark = F.filter(f => S.n[f].heer > n.heer * .8 && !S.n[f].exil);
   const zivil = !stark.some(f => grenzt(S, ich, f)) && (istKopf(S) && (S.bund[n.block]?.name || S.vorhaben.length > 1) || S.chronik.length > 4 && !S.chronik.slice(-6).some(c => c.a));
