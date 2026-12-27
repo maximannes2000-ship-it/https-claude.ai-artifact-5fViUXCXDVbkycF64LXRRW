@@ -95,7 +95,8 @@ const heilTeil = v => { const [o, k] = String(v).split("."); return { alle: o ==
 const schadenOffen = (S, v = "alle") => { const q = heilTeil(v); return schadenListe(S, S.ich).filter(x => (q.alle || x.i === q.i) && (!q.K || q.K.includes(x.k)) && !repLaeuft(S, x.i, x.k)); };
 // Eigene Provinzen, die der Befehl nennt. „In Polen“ meint die beschädigten Provinzen dieses Landes, die man selbst hält
 function reparaturOrte(S, text) {
-  const R = regionAus(S, text).filter(i => S.b[i] === S.ich); if (R.length) return R; const L = genannt(text).l.filter(c => c !== S.ich);
+  const R = regionAus(S, text).filter(i => S.b[i] === S.ich), t = platt(text), L = genannt(text).l.filter(c => c !== S.ich);
+  if (R.length) return [...new Set([...R, ...schadenListe(S, S.ich).map(x => x.i).filter(i => L.includes(REG[i].o) && !R.some(r => REG[r].o === REG[i].o) && t.includes(platt(LAND[REG[i].o].name)))])];   // „in Frankreich und Berlin“
   return L.length === 1 ? [...new Set(schadenListe(S, S.ich).map(x => x.i))].filter(i => REG[i].o === L[0]) : [];
 }
 // Welche Gebäude nennt ein Reparaturbefehl? „Fabrik“ meint die Zivilindustrie, sonst jedes andere Werk am Ort

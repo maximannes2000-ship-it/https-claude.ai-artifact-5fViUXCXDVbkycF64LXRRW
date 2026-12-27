@@ -384,3 +384,9 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 72 (2026-12-27, 19-Uhr-Lauf)
+- Pull Request 9 von ChatGPT (Länderangabe bei kurzen Reparaturbefehlen): Die sechs Formulierungen gingen seit Fassung 71 schon, die Restlücken sind von Hand geschlossen („Setzt alles in Frankreich instand“, „Baut Frankreich wieder auf“, „Bitte die Schäden in … beheben“, „in Frankreich und Berlin“). Zuständig ist `reparaturOrte` in staat.js.
+- `bauRat` und `bauDrin` in sparen.js: der nächste sinnvolle Bau, wenn ein Bautrupp frei ist und Rücklage samt Überschuss die ganze Bauzeit tragen. Ratschläge und Aufgabenliste nutzen dieselbe Funktion. Vorher stand „Bautrupps sind frei“ wochenlang da, während der Stab nur allgemein zu Fabriken riet.
+- wortsinn.js: weitere Alltagsbefehle und vier Hinweise (Produktion stoppen, Vorräte anlegen, Westfront, Truppen in neutrale Länder).
+- Prüfung Teil 63.
+

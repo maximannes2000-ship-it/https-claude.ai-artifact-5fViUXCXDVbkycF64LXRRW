@@ -14,7 +14,10 @@ const neinErlaubt = a => a.art === "austritt" || a.art === "frieden" || a.art ==
 // Umschreibungen, die dasselbe meinen wie ein Befehl, den der Stab schon kennt
 const folgtStab = t => /^ ((macht|tut) (bitte |alles |das )*was .*(stab|minister\w*|berater\w*) .*|(uebernehmt|befolgt|folgt) (alle |den |die |dem )*(vorschlaege?n?|vorschlag|empfehlung\w*|rat)( .*)?|(setzt|nehmt) (alle |den |die )*(vorschlaege|empfehlungen) .*(um|an)|macht? (du|ihr)( mal)?|entscheidet selbst) $/.test(t) && !/ nicht | keine /.test(t), fragtStab = t => /^ (was|welche\w*) /.test(t) && / (tun|machen|mache|naechste\w*|sinnvoll|raet\w*|empfiehl\w*|empfehl\w*|lohnt)[ ?]/.test(t);   // „Macht, was der Stab vorschlägt“ und „Was soll ich tun?“
 // Ein örtlicher Auftrag darf bei einem fremden oder unbekannten Ort nicht landesweit gelten.
+// „Bitte die Schäden in Bayern beheben“ meint „Repariert die Schäden in Bayern“
+const reparaturSatz = s => { const m = /^\s*(?:(?:bitte|jetzt|dann)\s+)*(.*sch(?:ä|ae)den.*?)\s+(?:beheben|beseitigen|reparieren|ausbessern)[.!\s]*$/i.exec(s); return m && !/^(behebt|beseitigt|repariert)/i.test(m[1]) ? "Repariert " + m[1] : s; };
 function reparaturHinweis(S, text, t) {
+  { const r = reparaturSatz(text); if (r !== text) { text = r; t = platt(r); } }
   if (!/^ (bitte |jetzt |dann )*(repariert|repariere|reparier|reparieren|behebt|beseitigt|flickt|ausbessern) /.test(t)
       && !/^ (setzt .* instand|baut .* wieder auf) $/.test(t)) return "";
   if (/ (behebt|beseitigt) /.test(t) && !/ (schaeden|kriegsschaeden) /.test(t)) return "";
@@ -42,6 +45,10 @@ function wegweiser(S, A) {
   if (/^ automatisiert /.test(t) || / minister (sollen|duerfen|koennen) .*(selbst|allein|automatisch|entscheiden|uebernehmen)/.test(t) || /^ (delegiert|uebergebt|ueberlasst) .*minister/.test(t)) return "Tipp unter „Regierung“ und „Kabinett“ auf ein Porträt. Dort stellst du jeden Minister auf „Automatisch“ und gibst ihm ein Budget.";
   if (/^ (lasst|lass) (die |meine |unsere )*minister .*(alles|machen|entscheiden|arbeiten|regieren) /.test(t)) return "Tipp unter „Regierung“ und „Kabinett“ auf ein Porträt. Dort stellst du jeden Minister auf „Automatisch“ und gibst ihm ein Budget.";
   if (/^ (verlegt|zieht|schickt|bringt|verschiebt) .*(truppen|soldaten|armee|heer|verbaende|divisionen|korps) .*(westen|osten|norden|sueden) /.test(t) && !regionAus(S, A).length && !genannt(A).l.some(x => x !== S.ich)) return `Nenn dem Stab eine Provinz als Ziel, zum Beispiel „Verlegt 2 Korps nach ${REG[LAND[S.ich].haupt].n}“. Auf der Karte geht es auch: Tipp einen Verband an und dann das Ziel.`;
+  if (/^ (stoppt|stopp|beendet|pausiert|haltet) .*(produktion|panzerbau|flugzeugbau|schiffbau|truppenauftraege|truppenausbildung|ausbildung)( an)? $/.test(t)) return "Laufende Aufträge für Truppen hältst du unter „Militär“ und „Aufträge“ an oder brichst sie ab. Ohne neuen Auftrag entsteht nichts weiter.";
+  if (/^ (legt|lege|baut|bildet) .*(vorraete|reserven|vorrat)( \w+)? (an|auf) $/.test(t) && !RK.some(k => t.includes(" " + platt(ROH[k][0]).trim()))) return "Nenn Ware und Menge, zum Beispiel „Kauft 2 Mio. t Erdöl“. Was gerade fehlt, holt „Deckt alle Fehlmengen“.";
+  if (/^ (verstaerkt|staerkt) .*(westfront|ostfront|nordfront|suedfront) $/.test(t)) { const f = feinde(S, S.ich).find(c => grenzt(S, S.ich, c)); return `Nenn dem Stab die Grenze, zum Beispiel „Sichert die Grenze zu ${dativ(f || Object.keys(LAND).find(c => c !== S.ich && S.n[c].lebt && grenzt(S, S.ich, c)) || "FRA")}“, oder füll die Verbände mit „Füllt alle Verbände auf“ auf.`; }
+  if (/^ (bringt|schickt|verschifft|verlegt|sendet) .*(truppen|soldaten|divisionen|verbaende|armee) .*(nach|in) /.test(t)) { const L = genannt(A).l.filter(x => x !== S.ich), c = L[0], n = c && LAND[c].name; if (L.length === 1 && t.includes(platt(n)) && !verb(S, S.ich, c) && !krieg(S, S.ich, c) && !regionAus(S, A).some(i => S.b[i] !== c) && !((S.durch?.[S.ich + ">" + c] || 0) > mon(S))) return `Truppen dürfen nur in eigene Provinzen, zu Verbündeten oder gegen Feinde ziehen. Möglich sind „Bietet ${dativ(c)} ein Bündnis an“ oder „Greift ${akk(c)} an“.`; }
   const hinweis = reparaturHinweis(S, A, t);
   if (hinweis) return hinweis;
   if (/^ (gebt|gib|geben) (weniger|kein|nicht so viel) geld (mehr )?aus $/.test(t)) return "Wo du am meisten sparst, steht unter „Wirtschaft“ und „Finanzen“. Dort wählst du auch die Strategie „Sparen“, dann senkt der Stab die Ausgaben für dich.";
@@ -65,11 +72,17 @@ function umschreiben(S, satz) {
   if (/^ (verlegt|schickt|bringt|sendet|marschiert) (alle |die |unsere |mehr )*(truppen|soldaten|armee|heer|verbaende|divisionen) (nach|an|in|gegen) /.test(t) && !regionAus(S, s).length) { const c = genannt(s).l.find(x => x !== S.ich); if (c && krieg(S, S.ich, c)) return "Schickt alle Truppen an die Front"; }
   if (/^ (sucht|suche|erkundet|bohrt) .*(oel|erz|erze|eisenerz|kohle|rohstoff\w*|gold|gas|vorkommen|bodenschaetz\w*) /.test(t)) return "Startet eine geologische Untersuchung";
   if (/^ (erhoeht|steigert|foerdert|hebt) (die )?geburten\w* /.test(t)) return "Startet ein Programm: Familienhilfe";
+  if (/^ (handelt|handle) (mehr |wieder )?mit /.test(t)) { const L = genannt(s).l.filter(c => c !== S.ich); if (L.length) return `Schließt ein Handelsabkommen mit ${aufz(L.map(dativ))}`; }
+  if (/^ (sichert|sichere|garantiert) (uns |euch )?(die |den |unsere )*\w*(versorgung|nachschub|bedarf)( mit| an)? /.test(t) && !/ (truppen|front|armee|heer|verbaende|soldaten) /.test(t)) { const k = ware || (/ (oel|treibstoff|benzin)/.test(t) ? "oel" : / (lebensmittel|nahrungs|nahrung|getreide)/.test(t) ? "nahrung" : / (stahl|kohle)versorgung /.test(t) ? / stahl/.test(t) ? "stahl" : "kohle" : ""); return k ? `Deckt den Fehlbedarf an ${rohDat(k)}` : "Deckt alle Fehlmengen"; }
+  if (/^ (zieht|zieh|beruft|mobilisiert) (die |alle |unsere )*reservist\w* /.test(t)) return "Zieht neue Divisionen ein";
+  if (/^ (gebt|gib|zahlt|erhoeht) .*(rentner\w*|renten?|alten) /.test(t) && !/ (weniger|keine?n?|nicht) /.test(t)) return "Startet ein Programm: Sozialversicherung";
+  if (/^ (repariert|repariere|flickt) (die |alle |unsere )*(panzer|geschuetze|waffen|fahrzeuge) /.test(t)) return "Füllt alle Verbände auf";
   if (/ schulpflicht /.test(t) && /^ (fuehrt|verlaengert|erhoeht) /.test(t)) return "Startet ein Programm: Bildungsoffensive";
   if (/^ (verbietet|beendet|stoppt) (die )?kinderarbeit /.test(t)) return "Startet ein Programm: Förderung guter Arbeit";
   if (reparaturHinweis(S, s, t)) return null;
   // Reparieren meint die Schäden am Ort, nicht neue Förderung oder Industrie
-  if (/^ (setzt|baut) .* (instand|wieder auf) $/.test(t)) { const R = regionAus(S, s).filter(i => S.b[i] === S.ich); if (R.length && schadenListe(S, S.ich).some(x => R.includes(x.i))) return s.replace(/^\s*(setzt|baut)/i, "Repariert").replace(/\s+(instand|wieder\s+auf)\s*$/i, /^\s*baut/i.test(s) && !reparaturArten(S, t, R).length ? " alles" : ""); }
+  { const r = reparaturSatz(s); if (r !== s) return reparaturHinweis(S, s, t) ? null : r; }
+  if (/^ (setzt|baut) .* (instand|wieder auf) $/.test(t)) { const R = reparaturOrte(S, s); if (R.length && schadenListe(S, S.ich).some(x => R.includes(x.i))) return s.replace(/^\s*(setzt|baut)/i, "Repariert").replace(/\s+(instand|wieder\s+auf)\s*$/i, /^\s*baut/i.test(s) && !reparaturArten(S, t, R).length ? " alles" : ""); }
   // Fremde Betriebe sind Ziel der Bomber. Im Krieg trifft es die stärkste Industrie, die der Gegner hat
   if (/^ (bombardiert|bombardiere|bombt|zerbombt) .*(fabrik\w*|industrie\w*|werke?|werften|kraftwerke?|raffinerien?|ruestung\w*) /.test(t) && !regionAus(S, s).length) { const c = genannt(s).l.find(x => x !== S.ich); if (c) { const Z = besitz(S, c).sort((a, b) => roheBip(S, b) - roheBip(S, a)), i = krieg(S, S.ich, c) ? Z[0] : null; return `Bombardiert ${i != null ? REG[i].n : LAND[c].name}`; } }
   if (/^ (schickt|sendet|verlegt|bringt) (alle |die |unsere |mehr |ein paar )*(u boote?|schiffe|kriegsschiffe|zerstoerer|kreuzer) /.test(t) && / (in|nach|vor|ins) /.test(t)) return s.replace(/^\s*\S+\s+(?:(?:alle|die|unsere|mehr|ein paar)\s+)*\S+/i, "Verlegt die Flotte");

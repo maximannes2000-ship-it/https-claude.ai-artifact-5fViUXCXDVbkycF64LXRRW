@@ -918,7 +918,7 @@ function vorschlaegeRoh(S) {
     const h = P.filter(x => !S.handel[x.c] && x.h > .3 && x.c !== b?.c && !neulich(`Schließt ein Handelsabkommen mit ${dativ(x.c)}`)).sort((x, y) => y.h * y.g * nah(y.c) - x.h * x.g * nah(x.c)); if (h[0]) q.push(`Schließt ein Handelsabkommen mit ${dativ(h[0].c)}`);
     if (rohEng(S) && !lenkSperre(S, lenkA("decke"))) q.push("Deckt alle Fehlmengen");
     const pr = ["Bildungsoffensive", "Gesundheitswesen", "Wohnungsbau", "Infrastrukturprogramm", "Gemeinsame Forschung"].find(x => !S.vorhaben.some(v => v.name === x)); if (pr && S.vorhaben.length < 12 && !aufPump(S)) q.push(`Startet ein Programm: ${pr}`);
-    const fz = forschungsRat(S); if (fz) q.splice(Math.min(1, q.length), 0, fz); else if (!pr && !(S.w[ich].kredit > 0)) q.splice(Math.min(1, q.length), 0, "Baut neue Fabriken und Eisenbahnen"); if (!aufPump(S) && !kasseEng(S)) { const r = rat(S).find(r => r.b && !["verteidigung", "aussen"].includes(r.amt) && !/Handelsabkommen|Bündnis|^Senkt|steuer/.test(r.b) && !q.includes(r.b) && !neulich(r.b) && !deute(S, r.b).unklar); if (r) q.splice(Math.min(2, q.length), 0, r.b); }   // nicht nur Verträge: das Kabinett bringt eine Maßnahme im Land ein
+    const fz = forschungsRat(S); if (fz) q.splice(Math.min(1, q.length), 0, fz); { const b = !geldKnapp(S) && bauRat(S); if (b) q.splice(Math.min(1, q.length), 0, bautText(b.k, b.i)); else if (!fz && !pr && !(S.w[ich].kredit > 0)) q.splice(Math.min(1, q.length), 0, "Baut neue Fabriken und Eisenbahnen"); } if (!aufPump(S) && !kasseEng(S)) { const r = rat(S).find(r => r.b && !["verteidigung", "aussen"].includes(r.amt) && !/Handelsabkommen|Bündnis|^Senkt|steuer/.test(r.b) && !q.includes(r.b) && !neulich(r.b) && !deute(S, r.b).unklar); if (r) q.splice(Math.min(2, q.length), 0, r.b); }   // nicht nur Verträge: das Kabinett bringt eine Maßnahme im Land ein
     if (h[1]) q.push(`Schließt ein Handelsabkommen mit ${dativ(h[1].c)}`); if (q.length > 2) return q.slice(0, 5);
   }
   if (stark.length) o[K.length && K[0].p > .5 ? "push" : "unshift"]("Befestigt die Grenzen und schanzt euch ein");
@@ -935,7 +935,7 @@ function vorschlaegeRoh(S) {
   if (o.length < 4) { const h = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !S.handel[c] && !S.embargo[c] && !krieg(S, ich, c) && !neulich(`Schließt ein Handelsabkommen mit ${dativ(c)}`)).map(c => ({ c, p: handelP(S, c) })).filter(x => x.p > .4).map(x => ({ ...x, w: x.p * macht(S, x.c) * (km(LAND[x.c].haupt, LAND[ich].haupt) < 3000 ? 3 : 1) })).sort((x, y) => y.w - x.w)[0]; if (h) o.push(`Schließt ein Handelsabkommen mit ${dativ(h.c)}`); }
   if (F.length || feld) { if (new Set(schadenListe(S, ich).filter(x => x.d >= .1 && !repLaeuft(S, x.i, x.k)).map(x => x.i)).size > 1 && !kasseEng(S)) o.push("Repariert alle Schäden"); }
   if (!K.length) { const x = feld && LAND[ich].drang > 1 && !F.some(f => !S.n[f].exil) && machbareZiele(S, Z.filter(z => !z.krieg && z.p > .6 && REG[z.i].v > 0 && S.bez[z.v] < 5 && !S.handel[z.v]), 1)[0]; if (x && LAND[ich].drang > 1) o.push(`Greift ${akk(x.v)} an`); }
-  if (n.moral < 45 || !aufPump(S)) o.push(n.moral < 45 ? "Hebt die Moral mit einer Rundfunkrede" : W.heer < W.industrie * 1.1 ? "Zieht neue Divisionen ein und baut Panzer" : "Baut neue Fabriken und Eisenbahnen");
+  if (n.moral < 45 || !aufPump(S)) o.push(n.moral < 45 ? "Hebt die Moral mit einer Rundfunkrede" : W.heer < W.industrie * 1.1 ? "Zieht neue Divisionen ein und baut Panzer" : (b => b ? bautText(b.k, b.i) : "Baut neue Fabriken und Eisenbahnen")(bauRat(S)));
   return o.slice(0, 5);
 }
 
