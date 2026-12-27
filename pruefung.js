@@ -383,7 +383,33 @@ if (teil("26")) {   // Fassung 38: Agenten abziehen, Verkäufe stoppen, Verbänd
   const T = g.neuesSpiel("DNK"); g.runde(T, [], 6, g.leer()); const B = g.armVon(T, T.ich).filter(x => !x.f); { const U = g.neuesSpiel("LBY"); g.runde(U, [], 6, g.leer()); const V = g.armVon(U, "LBY", 0); if (V.length === 2) { g.runde(U, [{ art: "lenk", name: "arm:aufl:" + V[0].id }], 6, g.leer()); g.runde(U, [], 6, g.leer()); soll(g.armVon(U, "LBY", 0).length === 1, "Der Stab teilt nach dem Auflösen wieder auf"); } } if (B.length === 1) soll(g.FUEHR.aufl.zu(T, { id: B[0].id }), "Letzter Verband auflösbar");
 }
 if (teil("30")) {   // Fassung 42: Haushaltsprognose mit Heer und Ersatz, Hilfslieferungen, Kredite
-  for (const c of ["SWE", "USA", "LBY", "GER"]) for (const schritt of ["woche", "monat", "quartal"]) { const S = g.neuesSpiel(c, { schritt }); S.armstab = false; let d = 0, a = 0; for (let i = 0; i < 4; i++) { const V0 = g.armVon(S, c).length, V = g.heerVorschau(S, c), m0 = S.n[c].heer; g.runde(S, [], 6, g.leer()); const t = { woche: .25, monat: 1, quartal: 3 }[schritt]; if (g.imKrieg(S, c)) continue; d += V.heer * t - S.habr.heer; a += S.habr.heer; soll(!V0 || Math.abs(V.ersatz * t - S.habr.ersatz) < Math.max(.3, S.habr.heer * .15), `Ersatz ${c} ${schritt} ${i}: ${V.ersatz * t} statt ${S.habr.ersatz}`); soll(S.n[c].heer >= m0 - 1, "Heer schrumpft"); } soll(Math.abs(d) <= Math.max(.05, a * .05), `Heereskosten ${c} ${schritt}: ${d} von ${a}`); }
+  // Gleiche Ausgangslage pro Fall. Auch die Spielkennung beeinflusst die Simulation.
+  const saat = Number(process.env.HEER_SEED ?? 1939) >>> 0;
+  let fall = 0;
+  for (const c of ["SWE", "USA", "LBY", "GER"]) for (const schritt of ["woche", "monat", "quartal"]) {
+    const zufall = Math.random, jetzt = Date.now, id = 1700000000000 + saat * 16 + fall++;
+    let seed = saat;
+    try {
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      Date.now = () => id;
+      const S = g.neuesSpiel(c, { schritt });
+      Date.now = jetzt;
+      S.armstab = false;
+      let d = 0, a = 0;
+      for (let i = 0; i < 4; i++) {
+        const V0 = g.armVon(S, c).length, V = g.heerVorschau(S, c), m0 = S.n[c].heer;
+        g.runde(S, [], 6, g.leer());
+        const t = { woche: .25, monat: 1, quartal: 3 }[schritt];
+        if (g.imKrieg(S, c)) continue;
+        d += V.heer * t - S.habr.heer;
+        a += S.habr.heer;
+        soll(!V0 || Math.abs(V.ersatz * t - S.habr.ersatz) < Math.max(.3, S.habr.heer * .15), `Ersatz ${c} ${schritt} ${i}: ${V.ersatz * t} statt ${S.habr.ersatz}`);
+        soll(S.n[c].heer >= m0 - 1, "Heer schrumpft");
+      }
+      if (process.env.V) console.log(c, schritt, saat, d, a);
+      soll(Math.abs(d) <= Math.max(.05, a * .05), `Heereskosten ${c} ${schritt} (HEER_SEED=${saat}): ${d} von ${a}`);
+    } finally { Date.now = jetzt; Math.random = zufall; }
+  }
   const S = g.neuesSpiel("SWE"), H = g.haushaltsPlan(S), B = g.finanzBild(S), sum = L => L.reduce((s, x) => s + x[1], 0); soll(Math.abs(sum(B.ein) - sum(B.aus) - H.monat) < .01, "Finanzbild und Prognose verschieden: " + (sum(B.ein) - sum(B.aus)) + " " + H.monat); const roh0 = JSON.stringify(S); g.heerVorschau(S, "SWE"); soll(JSON.stringify(S) === roh0, "Vorschau ändert den Spielstand");
   const D = t => g.deute(S, t), nm = t => (D(t).aktionen[0] || {}).name;
   for (const [t, n] of [["Schickt Finnland Lebensmittel", "gabe:nahrung"], ["Spendet Polen Hilfsgüter", "gabe:nahrung"], ["Liefert Polen 0,5 Mio. t Kohle", "gabe:kohle"], ["Gebt Finnland einen Kredit von 20 Mio. $", "kredit:24"], ["Leiht Norwegen 10 Mio.", "kredit:24"], ["Gewährt Finnland eine Finanzhilfe von 5 Mio. $", "hilfe:1"], ["Verkauft Finnland Holz", "holz"], ["Nehmt einen Kredit auf", "staat:auf:2"]]) soll(nm(t) === n, t + " gibt " + nm(t));
