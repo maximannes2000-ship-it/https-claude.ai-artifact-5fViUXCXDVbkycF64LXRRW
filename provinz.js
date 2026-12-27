@@ -83,7 +83,15 @@ function verlustNah(S, i) {
   const c = S.b[i], F = new Set(REG[i].nb.filter(j => S.b[j] && S.b[j] !== c && krieg(S, c, S.b[j]) && !S.n[S.b[j]].exil)); if (!F.size || !S.arm) return false; const nah = new Set([i, ...REG[i].nb]); let wir = 0, die = 0;
   for (const a of S.arm) if (!a.f && !a.l) { if (F.has(a.i) && krieg(S, c, a.c) && (c !== S.ich || armSichtbar(S, a))) die += armKraft(S, a); else if (nah.has(a.i) && (a.c === c || verb(S, a.c, c))) wir += armKraft(S, a); } return die > wir * 1.3;
 }
-function bautHinweis(S, i, k) { const B = BAUT[k]; if (!WEHRBAU.has(k) && verlustNah(S, i)) return "Nebenan steht wohl ein überlegener Feind, der Bau könnte verloren gehen"; if (B.str <= 0) return ""; const s = stromVon(S, i), bau = (S.ws || []).filter(q => q.t === "geb" && q.i === i), da = s.da + bau.filter(q => q.k === "kraft").length * 2.5, weg = s.weg + bau.reduce((x, q) => x + Math.max(0, BAUT[q.k].str), 0) + B.str; return weg > da ? `Ohne neues Kraftwerk fehlt Strom, die Betriebe dort laufen dann nur zu ${Math.round(klemm(da / weg, .3, 1) * 100)} %` : ""; }
+function bautHinweis(S, i, k) {
+  const B = BAUT[k], gefahr = !WEHRBAU.has(k) && verlustNah(S, i) ? "Nebenan steht wohl ein überlegener Feind, der Bau könnte verloren gehen" : "";
+  if (B.str <= 0) return gefahr;
+  const s = stromVon(S, i), bau = (S.ws || []).filter(q => q.t === "geb" && q.i === i), da = s.da + bau.filter(q => q.k === "kraft").length * 2.5, weg = s.weg + bau.reduce((x, q) => x + Math.max(0, BAUT[q.k].str), 0) + B.str;
+  if (weg <= da) return gefahr;
+  const anteil = Math.round(klemm(da / weg, .3, 1) * 100);
+  return gefahr ? `${gefahr}. Ohne neues Kraftwerk reicht der Strom nur für ${anteil} % der Leistung`
+    : `Ohne neues Kraftwerk fehlt Strom, die Betriebe dort laufen dann nur zu ${anteil} %`;
+}
 const wsTempo = (S, c) => bauTempo(S, c) * (1 + eigen(S, c, "bau")) * ((S.gut?.[c]?.masch || 0) > 0 ? 1.15 : 1);
 const wsLinien = (S, c) => { const ind = Math.max(0, industrie(S, c)); return { geb: 2 + Math.min(4, Math.floor(ind / 14)),  gut: 1 + Math.min(2, Math.floor(ind / 30)) + Math.min(2, Math.floor(gebSumme(S, c, "fabrik") / 6)) }; };
 const gutKosten = (S, c, k, n = 1) => +(S.w[c].bip0 * S.w[c].prod * GUT[k].k * n).toPrecision(3);
