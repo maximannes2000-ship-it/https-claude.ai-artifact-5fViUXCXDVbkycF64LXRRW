@@ -625,6 +625,18 @@ if (teil("44")) {   // Fassung 52: Ratschläge passen zur Kasse und zu den Fachl
 }
 if (teil("45")) {   // Fassung 53: Haushalte im Zielbereich, Finanzstrategie, Investitionen, Minister in drei Stufen, höchstens drei Empfehlungen
   const BAND = { krieg: [-20, 25], stark: [15, 25], mittel: [8, 15], schwach: [3, 8] }, zahl = {}; { const S = g.neuesSpiel("SWE"); for (const c of Object.keys(LAND)) if (S.n[c].lebt && !S.n[c].exil) { const K = g.haushaltsKlasse(S, c), k = K?.k || K, h = g.haushalt(S, c, 0), p = (h.ein - h.aus) / h.ein * 100; zahl[k] = (zahl[k] || 0) + 1; if (BAND[k]) soll(p > BAND[k][0] - 1.5 && p < BAND[k][1] + 1.5, `${c} (${k}) startet mit ${p.toFixed(1)} %`); } }
+  // Einmalige Baukosten dürfen auch in Quartalen und angebrochenen Monaten nur einmal anfallen.
+  for (const schritt of ["woche", "monat", "quartal"]) {
+    const S = g.neuesSpiel("USA", { schritt }), b = g.bauVorschlaege(S, 1)[0], q = g.gebTat(S, b.i, b.k, "bau").q;
+    if (schritt === "woche") {
+      for (let i = 0; i < 3; i++) g.wsSchritt(S, g.leer(), .25);
+      S.woche = 3;
+    }
+    const H = g.haushaltsPlan(S), rest = q.K - q.bez, vor = JSON.stringify(S.ws);
+    const kosten = g.finanzPrognose(S).slice(1).reduce((s, p) => s + (H.monat + H.bau) * H.t - p.saldo, 0);
+    soll(Math.abs(kosten - rest) < .001, `Bauprognose ${schritt}: ${kosten} statt ${rest}`);
+    soll(JSON.stringify(S.ws) === vor, "Prognose verändert die Aufträge");
+  }
   soll(Object.values(g.GEBGRUPPE).flat().sort().join() === [...g.BK].sort().join(), "Gebäudegruppen unvollständig: " + g.BK.filter(k => !Object.values(g.GEBGRUPPE).flat().includes(k)));
   for (const c of ["USA", "SWE", "NPL"]) { const S = g.neuesSpiel(c, { schritt: "monat" }); for (const k in g.FINST) { g.strategieSetz(S, k); soll(S.fin && g.haushalt(S, c, 0).ein > 0, `${c}: Strategie ${k} wirkt nicht`); } const P = g.finanzPrognose(S); soll(P.length >= 12 && P.every(x => Number.isFinite(x.gold)), `${c}: Prognose unvollständig`); const v = g.investition(S, LAND[c].haupt, "fabrik"); soll(v.K > 0 && v.ein > 0 && v.bip > v.ein && v.urteil && Number.isFinite(v.netto), `${c}: Investition ohne Wert`); }
   for (const c of ["SWE", "ITA"]) { const S = g.neuesSpiel(c, { schritt: "monat" }); for (const k of Object.keys(g.AUTOV)) g.autoSetz(S, k, "mod", "rat"); const vor = S.ws.length; const R = g.autoRat(S); soll(S.ws.length === vor, "Vorschlag ändert den Spielstand"); for (let i = 0; i < 2; i++) g.runde(S, [], 6, g.leer()); soll(!S.ws.some(q => q.c === c && q.am) && !S.autob?.length, c + ": Minister handeln trotz „nur Vorschläge“"); for (const k of Object.keys(g.AUTOV)) g.autoSetz(S, k, "mod", "auto"); let n = 0; for (let i = 0; i < 6; i++) { g.runde(S, [], 6, g.leer()); n += S.autob?.length || 0; } soll(n, c + ": Minister tun nichts"); soll(R.length, c + ": keine Vorschläge"); }
