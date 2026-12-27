@@ -140,17 +140,21 @@ const provGeld = (S, a) => { if (a.art === "gut") return { K: gutKosten(S, S.ich
 const gutDauer = n => Math.max(1, Math.round(n * .5));
 function provRateNeu(S, a) {                                        // Kosten im ersten Monat, wenn noch ein Platz frei ist
   const G = provGeld(S, a); if (!G.K) return 0; if (a.art === "truppe") { const [x, y] = truppeTeil(a), q = { c: S.ich, t: x === "mod" ? "mod" : "ein", k: x === "mod" ? y : x, n: x === "mod" ? modEinh(S, S.ich, y, truppeTeil(a)[2]).length : mengeA(a) }; return wsLaeuft(S, S.ich, [...wsVon(S), q]).has(q) ? G.K / G.d * einTempo(S, S.ich, q) : 0; }
-  const b = a.art === "bau" ? "geb" : "gut", frei = wsLinien(S, S.ich)[b] - [...wsLaeuft(S)].filter(q => wsBahn(q) === b).length; return frei < 1 ? 0 : G.K / (G.n || 1) * Math.min(frei, G.n || 1) / Math.max(1, G.d) * wsTempo(S, S.ich);
+  const b = a.art === "bau" ? "geb" : "gut", frei = wsLinien(S, S.ich)[b] - [...wsLaeuft(S)].filter(q => wsBahn(q) === b).length; if (frei < 1) return 0;
+  if (b === "gut") return G.K / Math.max(1, G.d) * wsTempo(S, S.ich);
+  return G.K / G.n * Math.min(frei, G.n) * Math.min(1, provTempo(S, a) / G.d);
 }
-const provTempo = (S, a) => a.art === "truppe" ? einTempo(S, S.ich, { k: truppeTeil(a)[0] === "mod" ? truppeTeil(a)[1] : truppeTeil(a)[0] }) : wsTempo(S, S.ich);
+const provTempo = (S, a) => a.art === "truppe" ? einTempo(S, S.ich, { k: truppeTeil(a)[0] === "mod" ? truppeTeil(a)[1] : truppeTeil(a)[0] }) : a.art === "bau" ? wsV(S, { t: "geb", c: S.ich, i: a.ziel, k: a.name }) : wsTempo(S, S.ich);
+// Wie wsEnde mit 3 % Resttoleranz, erst beim Umrechnen in Runden aufrunden.
+const bauDauerNeu = (S, a) => .97 * BAUT[a.name].d / provTempo(S, a);
 // Rohstoffe für den ganzen Auftrag, in Worten
 function provMaterial(S, a) { const G = provGeld(S, a); if (!G.K) return {}; const [x, y] = a.art === "truppe" ? truppeTeil(a) : [a.name]; return wsMaterial(S, { c: S.ich, t: a.art === "bau" ? "geb" : a.art === "gut" ? "gut" : x === "mod" ? "mod" : "ein", k: x === "mod" ? y : x, n: mengeA(a), K: G.K }); }
 function provKostenText(S, a) {
-  const G = provGeld(S, a), r = provRateNeu(S, a), n = Math.min(G.n || 1, STMAX), M = Object.entries(provMaterial(S, a)).filter(x => x[1] > 1e-7).map(([k, q]) => mengeText(k, q)); if (!G.K) return { kurz: "kostenlos", lang: "" }; const d = Math.max(1, Math.ceil(G.d / provTempo(S, a) - .02));
+  const G = provGeld(S, a), r = provRateNeu(S, a), n = Math.min(G.n || 1, STMAX), M = Object.entries(provMaterial(S, a)).filter(x => x[1] > 1e-7).map(([k, q]) => mengeText(k, q)); if (!G.K) return { kurz: "kostenlos", lang: "" }; const d = a.art === "bau" ? bauDauerNeu(S, a) : Math.max(1, Math.ceil(G.d / provTempo(S, a) - .02));
   return { kurz: `${fmtGeld(G.K)} gesamt`, lang: `Heute wird nichts fällig. ${r ? `Etwa ${fmtGeld(r)} im Monat, Dauer ${rundenText(S, d)}${n > 1 ? " je Stufe" : ""}` : `Wartet auf einen freien Platz, danach ${rundenText(S, d)}`}${M.length ? `. Braucht ${aufz(M)}` : ""}` };
 }
 const provName = a => a.art === "bau" ? `${mengeA(a) > 1 ? mengeA(a) + " × " : ""}${BAUT[a.name]?.n || a.name}${a.ziel != null && REG[a.ziel] ? " " + inReg(a.ziel) : ""}` : `${a.art === "gut" ? `${GUT[a.name]?.n || a.name} für ${monatsZahl(mengeA(a))}` : truppeName(a)}${a.endlos ? ", immer wieder" : ""}`;
-function provWirkung(S, a) { if (a.art === "truppe") return truppeWirkung(S, a); if (a.art === "gut") return `${GUT[a.name].t}. Verbraucht wird ${GUT[a.name].wann}`; const h = a.ziel != null ? bautHinweis(S, a.ziel, a.name) : "", n = BAUT[a.name].d / wsTempo(S, S.ich); return `${BAUT[a.name].t}, je Stufe etwa ${monatsZahl(Math.max(1, Math.ceil(n - .02)))}${h ? ". " + h : ""}`; }
+function provWirkung(S, a) { if (a.art === "truppe") return truppeWirkung(S, a); if (a.art === "gut") return `${GUT[a.name].t}. Verbraucht wird ${GUT[a.name].wann}`; const h = a.ziel != null ? bautHinweis(S, a.ziel, a.name) : "", n = bauDauerNeu(S, a); return `${BAUT[a.name].t}, je Stufe etwa ${rundenText(S, n)}${h ? ". " + h : ""}`; }
 function fuehreProv(S, L, a) {
   const zu = provSperre(S, a), ich = S.ich; if (zu) return { t: `${provName(a)}: ${zu}`, ok: 0 }; if (a.art === "truppe") return fuehreTruppe(S, a);
   if (a.art === "gut") { const n = mengeA(a), q = wsAuf(S, ich, { t: "gut", k: a.name, n, K: gutKosten(S, ich, a.name, n), d: gutDauer(n), ...(a.endlos ? { endlos: 1 } : {}) }); return { t: `${wsName(q)}: ${wsWann(S, q)}`, ok: 1 }; }

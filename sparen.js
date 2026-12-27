@@ -28,9 +28,17 @@ const geldKnapp = S => kasseEng(S) || !feinde(S, S.ich).length && geldNot(S);
 const projektStau = S => projekte(S).filter(q => q.grund && !q.pause).length;                 // Projekte, denen Leute oder Material fehlen
 const sparTipps = S => sparRat(S).filter(x => (!feinde(S, S.ich).length || !/^Löst /.test(x.t)) && (kasseEng(S) || !/^Beendet das Programm /.test(x.t)));   // mitten im Krieg rät niemand zum Auflösen
 // Trägt die Kasse den Bau bis zum Ende? Rücklage und laufender Überschuss müssen die ganze Bauzeit reichen
-const bauDrin = (S, a) => { const G = provGeld(S, a), H = haushaltsPlan(S), w = S.w[S.ich]; return !(w.kredit > 0) && G.K <= Math.max(0, w.gold) * .8 + Math.max(0, H.monat) * G.d; };
+function bauDrin(S, a, H = haushaltsPlan(S)) {
+  const w = S.w[S.ich];
+  if (w.kredit > 0) return false;
+  const G = provGeld(S, a), tempo = wsV(S, { t: "geb", c: S.ich, i: a.ziel, k: a.name });
+  // Nur bis zum Bauende fließen Überschüsse in die Finanzierung ein.
+  return G.K <= Math.max(0, w.gold) * .8 + Math.max(0, H.monat) * (G.d / tempo);
+}
 // Der nächste sinnvolle Bau, wenn ein Bautrupp frei ist und das Geld reicht, sonst null
-function bauRat(S) { const n = wsLinien(S, S.ich).geb - [...wsLaeuft(S)].filter(q => wsBahn(q) === "geb").length; if (n < 1) return null; return bauVorschlaege(S, 3).find(b => bauDrin(S, { art: "bau", name: b.k, ziel: b.i, wert: 1 })) || null; }
+function bauRat(S) { const n = wsLinien(S, S.ich).geb - [...wsLaeuft(S)].filter(q => wsBahn(q) === "geb").length; if (n < 1 || S.w[S.ich].kredit > 0) return null;
+  const H = haushaltsPlan(S);
+  return bauVorschlaege(S, 3).find(b => bauDrin(S, { art: "bau", name: b.k, ziel: b.i, wert: 1 }, H)) || null; }
 const DAUERLAST = new Set(["industrie", "projekt", "vorhaben", "ruestung", "flotte", "truppe", "bau", "foerderung"]);
 // "" passt, sonst der Grund, warum der Rat gerade schaden würde
 function ratSperre(S, text) {
