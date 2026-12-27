@@ -431,6 +431,17 @@ if (teil("27")) {   // Fassung 39: Löhne und Geld drucken
 }
 const schade = (S, i, k, d) => { ((S.gz ??= {})[i] ??= {})[k] = { d }; g.gebRechne(S, i); };
 if (teil("31")) {   // Fassung 43: Gebäude und Bauschlangen
+  // Die erste eigene Stellung ergänzt den Schutz aus der Nachbarprovinz.
+  {
+    const S = g.neuesSpiel("GER"), i = REG.findIndex(r => r.n === "Rheinland-Pfalz");
+    const j = REG[i].nb.find(j => !g.bauMoeglich(S, j, "flak"));
+    g.wsFertig(S, g.leer(), g.gebTat(S, j, "flak", "bau").q);
+    const v = g.gebVorschau(S, i, "flak").find(x => x.n === "Schutz vor Luftangriffen");
+    soll(v?.vor === "3 %" && v.nach === "18 %", "Vorschau unterschlägt benachbarte Flugabwehr");
+    const L = g.leer();
+    g.wsFertig(S, L, g.gebTat(S, i, "flak", "bau").q);
+    soll(L.meldungen.some(m => m.t.includes("3 % → 18 %")), "Bauabschluss unterschlägt benachbarte Flugabwehr");
+  }
   // Abschlussbericht vergleicht den tatsächlichen Zustand direkt vor und nach dem Bau.
   {
     const S = g.neuesSpiel("USA"), i = g.besitz(S, "USA").find(j => !g.bauMoeglich(S, j, "fabrik"));
