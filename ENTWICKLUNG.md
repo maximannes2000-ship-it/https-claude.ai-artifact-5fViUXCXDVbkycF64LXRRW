@@ -384,6 +384,13 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 75 (2026-12-27, 22-Uhr-Lauf)
+- Pull Request 11 von ChatGPT (wiederholte Fertigung) übernommen, etwas anders gelöst: `dauerLast(S)` in finanzen.js trennt Aufträge ohne Ende von einmaligen Bauten. Ihre Rate zählt in `kernPlan` als laufende Ausgabe, ihr Rest nicht als gedeckter Bau. `bauDrin` zieht beides ab.
+- Finanzseite: Wächst oder hält sich das Vermögen nur durch neue Kredite, sagt die Überschrift das, statt eine Reichweite der Rücklage zu nennen.
+- `ruestlast`: Die Rüstungslast `w.mq` folgt den Ausgaben mit Verzug. Die Warnung erscheint nur noch, wenn auch `milAnteil` über der Grenze liegt, oder ab 10 Punkten darüber immer.
+- Rat: höchstens eine Zeile zu Handelsabkommen mit bis zu zwei Partnern (`handelNeulich` erkennt versuchte Abkommen auch in solchen Zeilen). Gemessen: 99 statt 146 Handelsvorschläge in 144 Wochen mit Schweden, Wirtschaft und Schulden im Rahmen des Zufalls gleich.
+- Prüfung Teil 66 und Ergänzung in Teil 65.
+
 ## Fassung 74 (2026-12-27, 21-Uhr-Lauf)
 - `kernPlan` in finanzen.js: Haushalt ohne laufende Baukosten, wenn Rücklage (80 %) und Überschuss den Rest aller Bauten tragen (`bauRest`). `geldNot`, `geldReicht` und `defizit` nutzen ihn. Die Haushaltsprognose selbst (`haushaltsPlan`) bleibt unverändert.
 - `bauDrin` zieht ab, was laufende Bauten noch kosten.

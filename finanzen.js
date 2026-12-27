@@ -53,9 +53,13 @@ function strategieSetz(S, k) {
 function autoFrei(S) { const w = S.w[S.ich], H = haushaltsPlan(S), aus = H.laufend + H.bau; return Math.max(0, H.monat - (w.gold > 3 * aus ? finZiel(S)[0] : Math.max(0, finZiel(S)[0])) * H.ein + Math.max(0, w.gold - 6 * aus) / 30); }
 // Laufende Bauten enden von selbst. Reichen Rücklage und Überschuss für den Rest, zählen sie nicht als Dauerdefizit
 const bauRest = S => wsVon(S, S.ich).filter(q => !q.pause).reduce((s, q) => s + Math.max(0, q.K - q.bez), 0) + projekte(S).filter(p => !p.pause).reduce((s, p) => s + Math.max(0, p.kosten - p.bez), 0);
+// Daueraufträge beginnen nach jeder Lieferung neu. Ihre Rate bleibt im Haushalt, ihr Rest gehört nicht zu den befristeten Kosten
+function dauerLast(S) { if (!S.ws?.some(q => q.c === S.ich && q.endlos && !q.pause)) return { rate: 0, rest: 0 }; const L = wsLaeuft(S), D = wsVon(S, S.ich).filter(q => q.endlos && !q.pause); return { rate: D.reduce((s, q) => s + wsRate(S, q, L), 0), rest: D.reduce((s, q) => s + Math.max(0, q.K - q.bez), 0) }; }
 function kernPlan(S) {
-  const H = haushaltsPlan(S), kern = H.monat + H.bau; if (H.bau <= 1e-6) return H; const rest = bauRest(S);
-  return rest <= Math.max(0, S.w[S.ich].gold) * .8 + Math.max(0, kern) * rest / H.bau ? { ...H, monat: kern, runde: kern * H.t - H.einmal, bau: 0, gedeckt: rest } : H;
+  const H = haushaltsPlan(S); if (H.bau <= 1e-6) return H;
+  const D = dauerLast(S), rest = bauRest(S) - D.rest, befristet = H.bau - D.rate, kern = H.monat + befristet;
+  if (befristet <= 1e-6 || rest > Math.max(0, S.w[S.ich].gold) * .8 + Math.max(0, kern) * rest / befristet) return H;
+  return { ...H, monat: kern, runde: kern * H.t - H.einmal, bau: D.rate, gedeckt: D.rate > 0 && kern < 0 ? 0 : rest };
 }
 // Geldnot: Die Rücklage reicht keine drei Monate, oder das Defizit liegt klar unter dem Ziel und die Rücklage unter einem halben Jahr
 function geldNot(S) { const w = S.w[S.ich], H = kernPlan(S), aus = H.laufend + H.bau; return H.monat < 0 && (w.gold < -H.monat * 3 || w.gold < aus * 6 && H.monat / Math.max(1e-6, H.ein) < finZiel(S)[0] - .05); }

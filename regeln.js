@@ -905,6 +905,8 @@ const rohEng = S => gehandelt(S).some(k => { if (ROH[k][4] < .02) return false; 
 const RATAB = .4;
 // Reicht die Kasse nicht für die geplanten Angriffe, rät der Stab nur noch zum besten Ziel
 const RATKNAPP = .5, knappAngriff = (S, K) => aufPump(S) || S.w[S.ich].gold < K.slice(0, Math.min(3, angriffMax(S))).reduce((s, z) => s + kosten(S, { art: "angriff", ziel: z.i }), 0);
+// Hat der Stab dieses Handelsabkommen in den letzten sechs Runden schon versucht, allein oder zusammen mit einem zweiten?
+const handelNeulich = (S, c) => S.chronik.slice(-6).some(q => (q.b || "").split(/[.;\n]/).some(x => x.includes("Handelsabkommen mit") && (x + " ").replace(/,/g, " ").includes(` ${dativ(c)} `)));
 function vorschlaegeRoh(S) {
   const ich = S.ich, o = [], Z = ziele(S), K = machbareZiele(S, Z.filter(z => z.krieg && z.p >= RATAB && !kampfLaeuft(S, z.i)), 30), neulich = x => S.chronik.slice(-6).some(q => q.b?.includes(x)), F = feinde(S, ich), n = S.n[ich], W = werte(S), eben = c => S.chronik.slice(-4).some(q => q.b?.includes(`Greift ${akk(c)} an`)), feld = S.chronik.slice(-12).some(q => q.a);   // eben: gerade selbst angegriffen, feld: der Spieler führt von sich aus Angriffe
   if (knappAngriff(S, K)) K.splice(0, K.length, ...K.filter(z => z.p >= RATKNAPP).slice(0, 1));   // Angriffe auf Kredit: höchstens einer, und nur mit guter Aussicht
@@ -916,11 +918,11 @@ function vorschlaegeRoh(S) {
     const q = [], C = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !verb(S, ich, c) && !krieg(S, ich, c)), P = C.map(c => ({ c, p: buendnisP(S, c), h: handelP(S, c), g: macht(S, c) }));
     const nah = c => km(LAND[c].haupt, LAND[ich].haupt) < 3000 ? 3 : 1, fr = F.filter(f => !eben(f)).map(f => ({ f, p: friedenP(S, f) })).sort((x, y) => y.p - x.p)[0]; if (fr && fr.p > .2) q.push(`Bietet ${dativ(fr.f)} Frieden an`);
     const b = P.filter(x => x.p > .28 && !neulich(S.bund[n.block]?.name ? `Ladet ${akk(x.c)} ${bundIn(S)} ein` : `Bietet ${dativ(x.c)} ein Bündnis an`)).sort((x, y) => y.p * y.g * nah(y.c) - x.p * x.g * nah(x.c))[0]; if (b) q.push(S.bund[n.block]?.name ? `Ladet ${akk(b.c)} ${bundIn(S)} ein` : `Bietet ${dativ(b.c)} ein Bündnis an`);
-    const h = P.filter(x => !S.handel[x.c] && x.h > .3 && x.c !== b?.c && !neulich(`Schließt ein Handelsabkommen mit ${dativ(x.c)}`)).sort((x, y) => y.h * y.g * nah(y.c) - x.h * x.g * nah(x.c)); if (h[0]) q.push(`Schließt ein Handelsabkommen mit ${dativ(h[0].c)}`);
+    const h = P.filter(x => !S.handel[x.c] && x.h > .3 && x.c !== b?.c && !handelNeulich(S, x.c)).sort((x, y) => y.h * y.g * nah(y.c) - x.h * x.g * nah(x.c)); if (h[0]) q.push(`Schließt ein Handelsabkommen mit ${aufz(h.slice(0, 2).map(x => dativ(x.c)))}`);   // zwei Partner in einer Zeile lassen Platz für anderen Rat
     if (rohEng(S) && !lenkSperre(S, lenkA("decke"))) q.push("Deckt alle Fehlmengen");
     const pr = ["Bildungsoffensive", "Gesundheitswesen", "Wohnungsbau", "Infrastrukturprogramm", "Gemeinsame Forschung"].find(x => !S.vorhaben.some(v => v.name === x)); if (pr && S.vorhaben.length < 12 && !aufPump(S)) q.push(`Startet ein Programm: ${pr}`);
     const fz = forschungsRat(S); if (fz) q.splice(Math.min(1, q.length), 0, fz); { const b = !geldKnapp(S) && bauRat(S); if (b) q.splice(Math.min(1, q.length), 0, bautText(b.k, b.i)); else if (!fz && !pr && !(S.w[ich].kredit > 0)) q.splice(Math.min(1, q.length), 0, "Baut neue Fabriken und Eisenbahnen"); } if (!aufPump(S) && !kasseEng(S)) { const r = rat(S).find(r => r.b && !["verteidigung", "aussen"].includes(r.amt) && !/Handelsabkommen|Bündnis|^Senkt|steuer/.test(r.b) && !q.includes(r.b) && !neulich(r.b) && !deute(S, r.b).unklar); if (r) q.splice(Math.min(2, q.length), 0, r.b); }   // nicht nur Verträge: das Kabinett bringt eine Maßnahme im Land ein
-    if (h[1]) q.push(`Schließt ein Handelsabkommen mit ${dativ(h[1].c)}`); if (q.length > 2) return q.slice(0, 5);
+    if (q.length > 2) return q.slice(0, 5);
   }
   if (stark.length && n.schanze < SCHANZGENUG) o[K.length && K[0].p > .5 ? "push" : "unshift"]("Befestigt die Grenzen und schanzt euch ein");
   if (stark.length && macht(S, stark[0]) > macht(S, ich) * 1.2) {   // allein unterlegen: Schutz, Geld und Freunde suchen
@@ -933,7 +935,7 @@ function vorschlaegeRoh(S) {
   { const f = F.filter(f => !S.n[f].exil && !eben(f)).map(f => ({ f, p: friedenP(S, f) })).filter(x => x.p > .3 && !neulich(`Bietet ${dativ(x.f)} Frieden an`)).sort((x, y) => y.p - x.p)[0]; if (f) o.push(`Bietet ${dativ(f.f)} Frieden an`); }
   if (rohEng(S) && !lenkSperre(S, lenkA("decke"))) o.push("Deckt alle Fehlmengen");
   { const fz = forschungsRat(S); if (fz) o.splice(Math.min(2, o.length), 0, fz); }   // freier Platz in der Forschung
-  if (o.length < 4) { const h = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !S.handel[c] && !S.embargo[c] && !krieg(S, ich, c) && !neulich(`Schließt ein Handelsabkommen mit ${dativ(c)}`)).map(c => ({ c, p: handelP(S, c) })).filter(x => x.p > .4).map(x => ({ ...x, w: x.p * macht(S, x.c) * (km(LAND[x.c].haupt, LAND[ich].haupt) < 3000 ? 3 : 1) })).sort((x, y) => y.w - x.w)[0]; if (h) o.push(`Schließt ein Handelsabkommen mit ${dativ(h.c)}`); }
+  if (o.length < 4) { const h = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !S.handel[c] && !S.embargo[c] && !krieg(S, ich, c) && !handelNeulich(S, c)).map(c => ({ c, p: handelP(S, c) })).filter(x => x.p > .4).map(x => ({ ...x, w: x.p * macht(S, x.c) * (km(LAND[x.c].haupt, LAND[ich].haupt) < 3000 ? 3 : 1) })).sort((x, y) => y.w - x.w)[0]; if (h) o.push(`Schließt ein Handelsabkommen mit ${dativ(h.c)}`); }
   if (o.length < 4 && F.length && !aufPump(S) && !kasseEng(S)) { const b = bauRat(S); if (b && !neulich(bautText(b.k, b.i))) o.push(bautText(b.k, b.i)); }   // freie Bautrupps auch im Krieg nutzen
   if (F.length || feld) { if (new Set(schadenListe(S, ich).filter(x => x.d >= .1 && !repLaeuft(S, x.i, x.k)).map(x => x.i)).size > 1 && !kasseEng(S)) o.push("Repariert alle Schäden"); }
   if (!K.length) { const x = feld && LAND[ich].drang > 1 && !F.some(f => !S.n[f].exil) && machbareZiele(S, Z.filter(z => !z.krieg && z.p > .6 && REG[z.i].v > 0 && S.bez[z.v] < 5 && !S.handel[z.v]), 1)[0]; if (x && LAND[ich].drang > 1) o.push(`Greift ${akk(x.v)} an`); }

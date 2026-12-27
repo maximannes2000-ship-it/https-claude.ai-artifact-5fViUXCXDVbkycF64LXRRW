@@ -34,7 +34,7 @@ function bauDrin(S, a, H = haushaltsPlan(S)) {
   const G = provGeld(S, a), tempo = wsV(S, { t: "geb", c: S.ich, i: a.ziel, k: a.name });
   // Nur bis zum Bauende fließen Überschüsse in die Finanzierung ein.
   // Was laufende Bauten noch kosten, ist schon verplant. Dafür zählt der Überschuss ohne Baukosten
-  return G.K + bauRest(S) <= Math.max(0, w.gold) * .8 + Math.max(0, H.monat + H.bau) * (G.d / tempo);
+  const D = dauerLast(S); return G.K + bauRest(S) - D.rest <= Math.max(0, w.gold) * .8 + Math.max(0, H.monat + H.bau - D.rate) * (G.d / tempo);
 }
 // Der nächste sinnvolle Bau, wenn ein Bautrupp frei ist und das Geld reicht, sonst null
 function bauRat(S) { const n = wsLinien(S, S.ich).geb - [...wsLaeuft(S)].filter(q => wsBahn(q) === "geb").length; if (n < 1 || S.w[S.ich].kredit > 0) return null;
