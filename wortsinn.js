@@ -25,7 +25,17 @@ function reparaturHinweis(S, text, t) {
     if (ort !== platt(LAND[S.ich].name).trim() && ort !== platt(dativ(S.ich)).trim() && !/^((allen|saemtlichen) (eigenen |unseren )?(provinzen|regionen|gebieten)|(unserem|meinem|eigenen) land)$/.test(ort))
       return "Ich kann den Reparaturort nicht zuordnen. Nenne eine eigene Provinz oder schreibe „Repariert alle Schäden“.";
   }
-  if (R.length === 1 && !schadenListe(S, S.ich).some(x => x.i === R[0])) return `${REG[R[0]].n}: Dort ist nichts beschädigt.`;
+  if (R.length === 1) {
+    const i = R[0], ort = REG[i].n;
+    if (!schadenListe(S, S.ich).some(x => x.i === i)) return `${ort}: Dort ist nichts beschädigt.`;
+    // „heil“ beauftragt alle offenen Schäden am Ort. Einen Einzelauftrag nie stillschweigend erweitern.
+    const arten = BK.filter(k => new RegExp(` (${BAUT[k].re.source}) `).test(t) || (k === "strasse" && / strasse /.test(t)));
+    if (arten.length) {
+      const offen = schadenOffen(S, i);
+      if (!offen.some(x => arten.includes(x.k))) return `${ort}: Für das genannte Gebäude ist kein neuer Reparaturauftrag nötig.`;
+      if (offen.some(x => !arten.includes(x.k))) return `${ort}: Der Sammelauftrag würde weitere Gebäude reparieren. Wähle unter „Bauen“ bei „Beschädigt“ das gewünschte Gebäude aus.`;
+    }
+  }
   return "";
 }
 // Was man auf der Karte oder in einem Fenster selbst einstellt: Der Stab sagt, wo, statt etwas anderes zu tun
