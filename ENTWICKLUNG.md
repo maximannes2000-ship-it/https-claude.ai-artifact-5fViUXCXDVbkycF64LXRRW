@@ -347,3 +347,7 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - index.html und oberflaeche.js: Kopfzeile, Rohstoffleiste und Fensterreiter passen bei 900, 1024 und 1280 Pixel Breite. Vorher war die Rundenzahl abgeschnitten, und am Tablet lagen die Werte übereinander. Das lange Datum steht erst ab 1100 Pixel.
 - leiste.js `abseits(S, c)`: Verbände ohne Auftrag, die mehr als eine Provinz hinter einer Landfront stehen. Die Aufgabenliste meldet nur noch diese, denn alle anderen kämpfen ohnehin mit. Ohne Landfront erscheint nichts.
 - truppen.js `truppeZahl`: Einzahl bei einer Einheit. Prüfung Teil 56.
+
+## Fassung 65 (2026-12-27, 12-Uhr-Lauf)
+- Übernommen aus dem Vorschlag von ChatGPT (GitHub, Pull Request 3, Zweig chatgpt/ausbaubericht-65): gebaeude.js `gebVergleich` und `bauErgebnis`, dazu die Messung in provinz.js `wsFertig`. Die Meldung nach einem Bau zeigt bis zu zwei gemessene Werte, wenn möglich einen Vorteil und einen Nachteil. Prüfung in Teil 31.
+- Ebenfalls übernommen: Zivilindustrie kostet 0,0495 statt 0,045, dauert 1,5 statt 1,75 Monate und wirkt mit 6 statt 5 %. Gegengerechnet mit sim100.js (Wachstum, 50 Monate, USA, Schweden, Brasilien): Wirtschaftsleistung nach 50 Monaten zwischen −1 und +1 % gegenüber Fassung 64, also im Rahmen des Zufalls.
