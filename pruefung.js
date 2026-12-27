@@ -822,6 +822,34 @@ if (teil("63")) {   // Fassung 72: Reparaturen in genannten Ländern, konkreter 
   soll(!/heil/.test(nm("Repariert die Schiffe in Frankreich") + nm("Bitte repariert die Panzer in Frankreich")), "Einheiten lösen Gebäudereparaturen aus");
   for (const [t, n] of [["Handelt mit Schweden", "handel@SWE"], ["Sichert die Ölversorgung", "oel"], ["Gebt den Rentnern mehr Geld", "Sozialversicherung"], ["Zieht die Reservisten ein", "ruestung"]]) soll(nm(t).includes(n), `${t} gibt ${nm(t)}`);
   for (const t of ["Stoppt den Panzerbau", "Legt Vorräte an", "Verstärkt die Westfront", "Bringt Truppen per Schiff nach Norwegen"]) { const d = g.deute(S, t); soll(d.unklar && d.rat?.length > 40 && !/undefined/.test(d.rat), "Kein Hinweis: " + t); }
+  // Bei schnellem Bau darf der Rat keine Einnahmen nach der Fertigstellung einplanen.
+  {
+    const zufall = Math.random;
+    let seed = 1939;
+    try {
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      const T = g.neuesSpiel("USA", { schritt: "woche" }), w = T.w.USA;
+      w.gold = 160;
+      w.prio = "zivil";
+      const r = g.bauRat(T), h = g.haushaltsPlan(T);
+      soll(r, "Finanzierbare Alternative fehlt");
+      if (r) {
+        const a = { art: "bau", name: r.k, ziel: r.i, wert: 1 };
+        const rate = g.provRateNeu(T, a), text = g.provKostenText(T, a).lang;
+        const q = g.gebTat(T, r.i, r.k, "bau").q;
+        soll(Math.abs(rate - g.wsRate(T, q)) < .001, "Monatsrate weicht vom Bauauftrag ab");
+        let wochen = 0;
+        while (T.ws.includes(q) && wochen < 20) { g.wsSchritt(T, g.leer(), .25); wochen++; }
+        soll(text.includes(`Dauer ${wochen} Runden`), "Falsche Bauzeit bei Zivilvorrang");
+        soll(!T.ws.includes(q) && q.bez <= 160 * .8 + h.monat * wochen / 4, "Baurat verbraucht die Reserve vor Bauende");
+      }
+    } finally { Math.random = zufall; }
+  }
   for (const c of ["MEX", "TUR", "SWE"]) { const T = g.neuesSpiel(c, { schritt: "woche" }), w = T.w[c]; for (let i = 0; i < 5; i++) T.chronik.push({ d: "", b: "x", n: 6, a: 0 }); w.gold = 1e4; const r = g.bauRat(T); soll(r && g.vorschlaege(T).includes(g.bautText(r.k, r.i)), "Kein konkreter Baurat " + c + ": " + g.vorschlaege(T).join(" / ")); w.gold = 0; T.befehle = (T.befehle || 0) + 1; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .7; soll(!g.bauRat(T), "Baurat ohne Geld " + c); }
+}
+if (teil("64")) {   // Fassung 73: abwechslungsreicher Rat, freie Bautrupps im Krieg, keine doppelten Bauten
+  const S = g.neuesSpiel("BEL", { schritt: "woche" }); let vor = ""; const letzte = [];
+  for (let k = 0; k < 10; k++) { const V = g.vorschlaege(S), E = V.slice(0, 3).flatMap(v => g.deute(S, v).aktionen); soll(!V.some(v => /^Löst /.test(v)), "Rat zum Auflösen neben Deutschland: " + V.join(" / ")); for (const v of V.filter(v => /^Erhöht die \S+steuer/.test(v))) soll(!letzte.slice(-6).some(x => x.includes(v)), "Dieselbe Steuer zu oft: " + v); const r = g.bauRat(S); if (r) soll(!S.ws.some(q => q.c === "BEL" && q.t === "geb" && !q.pause && q.i === r.i && q.k === r.k), "Baurat doppelt"); letzte.push(V.slice(0, 3)); S.chronik.push({ d: "", b: V.slice(0, 3).join(". "), n: 6, a: 0 }); g.runde(S, E, 6, g.leer()); }
+  const P = g.neuesSpiel("POL", { schritt: "woche" }), f = "Befestigt die Grenzen und schanzt euch ein"; P.n.POL.schanze = 0; soll(g.vorschlaege(P).includes(f), "Kein Rat zum Befestigen"); P.n.POL.schanze = 1; soll(!g.vorschlaege(P).includes(f), "Befestigen, obwohl alles befestigt ist");
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

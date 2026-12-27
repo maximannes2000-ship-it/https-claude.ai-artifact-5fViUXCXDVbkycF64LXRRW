@@ -384,6 +384,12 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 73 (2026-12-27, 20-Uhr-Lauf)
+- Pull Request 10 von ChatGPT übernommen: `bauDrin` rechnet mit dem echten Bautempo (`wsV`), der Haushaltsplan wird je Vorschlagsliste nur einmal berechnet. Dazu seine Ergänzung: `provRateNeu`, `provTempo` und `bauDauerNeu` in provinz.js rechnen die Vorschau mit Vorrang und Provinztyp, in Runden statt vollen Monaten.
+- `bauRat` überspringt Provinzen, in denen derselbe Bau schon läuft oder `JEPROV` Baustellen arbeiten. Vorher wurde derselbe Bau achtmal hintereinander empfohlen. Der Rat nennt freie Bautrupps auch im Krieg.
+- `vorschlaege`: Befestigen nur unter `SCHANZGENUG`, dieselbe Sparmaßnahme frühestens nach sechs Runden, kein Auflösen neben stärkeren Nachbarn. Forschung steht im Krieg spätestens an dritter Stelle.
+- Prüfung Teil 64, werkzeuge/dauerauf.js zählt, welche Aufgaben und Ratschläge stehen bleiben, werkzeuge/ratkrieg.js vergleicht zwei Fassungen (Provinzen, Heer, Schulden).
+
 ## Fassung 72 (2026-12-27, 19-Uhr-Lauf)
 - Pull Request 9 von ChatGPT (Länderangabe bei kurzen Reparaturbefehlen): Die sechs Formulierungen gingen seit Fassung 71 schon, die Restlücken sind von Hand geschlossen („Setzt alles in Frankreich instand“, „Baut Frankreich wieder auf“, „Bitte die Schäden in … beheben“, „in Frankreich und Berlin“). Zuständig ist `reparaturOrte` in staat.js.
 - `bauRat` und `bauDrin` in sparen.js: der nächste sinnvolle Bau, wenn ein Bautrupp frei ist und Rücklage samt Überschuss die ganze Bauzeit tragen. Ratschläge und Aufgabenliste nutzen dieselbe Funktion. Vorher stand „Bautrupps sind frei“ wochenlang da, während der Stab nur allgemein zu Fabriken riet.
