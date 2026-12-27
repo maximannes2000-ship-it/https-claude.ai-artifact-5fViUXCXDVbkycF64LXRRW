@@ -901,8 +901,11 @@ const forschungsRat = S => { if (techZiele(S, S.ich).length >= forschPlaetze(S, 
 const rohEng = S => gehandelt(S).some(k => { if (ROH[k][4] < .02) return false; const B = warenBilanz(S, k); return S.w[S.ich].deck[k] < .97 || B.netto < 0 && B.reicht < 3; });
 // Ab dieser Aussicht rät der Stab zum Angriff. Darunter kostet ein Angriff mehr Truppen, als er Land bringt (gemessen mit werkzeuge/angriffsrat.js)
 const RATAB = .4;
+// Reicht die Kasse nicht für die geplanten Angriffe, rät der Stab nur noch zum besten Ziel
+const RATKNAPP = .5, knappAngriff = (S, K) => aufPump(S) || S.w[S.ich].gold < K.slice(0, Math.min(3, angriffMax(S))).reduce((s, z) => s + kosten(S, { art: "angriff", ziel: z.i }), 0);
 function vorschlaegeRoh(S) {
   const ich = S.ich, o = [], Z = ziele(S), K = machbareZiele(S, Z.filter(z => z.krieg && z.p >= RATAB && !kampfLaeuft(S, z.i)), 30), neulich = x => S.chronik.slice(-6).some(q => q.b?.includes(x)), F = feinde(S, ich), n = S.n[ich], W = werte(S), eben = c => S.chronik.slice(-4).some(q => q.b?.includes(`Greift ${akk(c)} an`)), feld = S.chronik.slice(-12).some(q => q.a);   // eben: gerade selbst angegriffen, feld: der Spieler führt von sich aus Angriffe
+  if (knappAngriff(S, K)) K.splice(0, K.length, ...K.filter(z => z.p >= RATKNAPP).slice(0, 1));   // Angriffe auf Kredit: höchstens einer, und nur mit guter Aussicht
   if (K.length) { const v = K[0].v, g = K.filter(z => z.v === v).slice(0, Math.min(3, angriffMax(S))).map(z => REG[z.i].n === LAND[v].name ? akk(v) : REG[z.i].n); o.push(`Greift ${aufz(g)} an`); const x = K.find(z => z.v !== v); if (x) o.push(`Stoßt auch gegen ${akk(x.v)} vor`); }
   const stark = F.filter(f => S.n[f].heer > n.heer * .8 && !S.n[f].exil);
   const zivil = !stark.some(f => grenzt(S, ich, f)) && (istKopf(S) && (S.bund[n.block]?.name || S.vorhaben.length > 1) || S.chronik.length > 4 && !S.chronik.slice(-6).some(c => c.a));
