@@ -13,6 +13,31 @@ function neinTeile(x) {
 const neinErlaubt = a => a.art === "austritt" || a.art === "frieden" || a.art === "lenk" && /^(ende:|nichts:|arm:(ab|halt|stopp|ruhe|stell|auto:0|amod:0|fuell:0)(:|$)|staat:(asyl:zu|wehr:frei|druck:0|[a-z]+:(0|aus|weg|nein)(:|$)))/.test(a.name || "") || a.art === "truppe" && /^aufl/.test(a.name || "");
 // Umschreibungen, die dasselbe meinen wie ein Befehl, den der Stab schon kennt
 const folgtStab = t => /^ ((macht|tut) (bitte |alles |das )*was .*(stab|minister\w*|berater\w*) .*|(uebernehmt|befolgt|folgt) (alle |den |die |dem )*(vorschlaege?n?|vorschlag|empfehlung\w*|rat)( .*)?|(setzt|nehmt) (alle |den |die )*(vorschlaege|empfehlungen) .*(um|an)|macht? (du|ihr)( mal)?|entscheidet selbst) $/.test(t) && !/ nicht | keine /.test(t), fragtStab = t => /^ (was|welche\w*) /.test(t) && / (tun|machen|mache|naechste\w*|sinnvoll|raet\w*|empfiehl\w*|empfehl\w*|lohnt)[ ?]/.test(t);   // „Macht, was der Stab vorschlägt“ und „Was soll ich tun?“
+// Ein örtlicher Auftrag darf bei einem fremden oder unbekannten Ort nicht landesweit gelten.
+function reparaturHinweis(S, text, t) {
+  if (!/^ (bitte |jetzt |dann )*(repariert|repariere|reparier|reparieren|behebt|beseitigt|flickt|ausbessern) /.test(t)
+      && !/^ (setzt .* instand|baut .* wieder auf) $/.test(t)) return "";
+  if (/ (behebt|beseitigt) /.test(t) && !/ (schaeden|kriegsschaeden) /.test(t)) return "";
+  const R = regionAus(S, text);
+  if (R.some(i => S.b[i] !== S.ich)) return "Du kannst nur in eigenen Provinzen reparieren. Nenne eine Provinz, die du kontrollierst.";
+  if (!R.length && t.includes(" in ")) {
+    const ort = t.split(" in ").pop().trim().replace(/^ganz /, "");
+    if (ort !== platt(LAND[S.ich].name).trim() && ort !== platt(dativ(S.ich)).trim() && !/^((allen|saemtlichen) (eigenen |unseren )?(provinzen|regionen|gebieten)|(unserem|meinem|eigenen) land)$/.test(ort))
+      return "Ich kann den Reparaturort nicht zuordnen. Nenne eine eigene Provinz oder schreibe „Repariert alle Schäden“.";
+  }
+  if (R.length === 1) {
+    const i = R[0], ort = REG[i].n;
+    if (!schadenListe(S, S.ich).some(x => x.i === i)) return `${ort}: Dort ist nichts beschädigt.`;
+    // „heil“ beauftragt alle offenen Schäden am Ort. Einen Einzelauftrag nie stillschweigend erweitern.
+    const arten = BK.filter(k => new RegExp(` (${BAUT[k].re.source}) `).test(t) || (k === "strasse" && / strasse /.test(t)));
+    if (arten.length) {
+      const offen = schadenOffen(S, i);
+      if (!offen.some(x => arten.includes(x.k))) return `${ort}: Für das genannte Gebäude ist kein neuer Reparaturauftrag nötig.`;
+      if (offen.some(x => !arten.includes(x.k))) return `${ort}: Der Sammelauftrag würde weitere Gebäude reparieren. Wähle unter „Bauen“ bei „Beschädigt“ das gewünschte Gebäude aus.`;
+    }
+  }
+  return "";
+}
 // Was man auf der Karte oder in einem Fenster selbst einstellt: Der Stab sagt, wo, statt etwas anderes zu tun
 function wegweiser(S, A) {
   const t = platt(A); if (/[.;!?\n]\s*\S/.test(A) || / nicht /.test(t)) return "";
@@ -24,7 +49,8 @@ function wegweiser(S, A) {
   if (/^ automatisiert /.test(t) || / minister (sollen|duerfen|koennen) .*(selbst|allein|automatisch|entscheiden|uebernehmen)/.test(t) || /^ (delegiert|uebergebt|ueberlasst) .*minister/.test(t)) return "Tipp unter „Regierung“ und „Kabinett“ auf ein Porträt. Dort stellst du jeden Minister auf „Automatisch“ und gibst ihm ein Budget.";
   if (/^ (lasst|lass) (die |meine |unsere )*minister .*(alles|machen|entscheiden|arbeiten|regieren) /.test(t)) return "Tipp unter „Regierung“ und „Kabinett“ auf ein Porträt. Dort stellst du jeden Minister auf „Automatisch“ und gibst ihm ein Budget.";
   if (/^ (verlegt|zieht|schickt|bringt|verschiebt) .*(truppen|soldaten|armee|heer|verbaende|divisionen|korps) .*(westen|osten|norden|sueden) /.test(t) && !regionAus(S, A).length && !genannt(A).l.some(x => x !== S.ich)) return `Nenn dem Stab eine Provinz als Ziel, zum Beispiel „Verlegt 2 Korps nach ${REG[LAND[S.ich].haupt].n}“. Auf der Karte geht es auch: Tipp einen Verband an und dann das Ziel.`;
-  if (/^ (repariert|repariere) /.test(t)) { const R = regionAus(S, A); if (R.length === 1 && S.b[R[0]] === S.ich && !schadenListe(S, S.ich).some(x => x.i === R[0])) return `${REG[R[0]].n}: Dort ist nichts beschädigt.`; }
+  const hinweis = reparaturHinweis(S, A, t);
+  if (hinweis) return hinweis;
   if (/^ (gebt|gib|geben) (weniger|kein|nicht so viel) geld (mehr )?aus $/.test(t)) return "Wo du am meisten sparst, steht unter „Wirtschaft“ und „Finanzen“. Dort wählst du auch die Strategie „Sparen“, dann senkt der Stab die Ausgaben für dich.";
   if (/^ (schafft|schaffe|bekaempft|bekaempfe|senkt|verringert) .*(arbeitsplaetze|arbeitslosigkeit|stellen|jobs) $/.test(t)) return `${zahl1(S.w[S.ich].alo)} % der Menschen sind ohne Arbeit. ${S.w[S.ich].alo > 5 ? "Neue Stellen bringen „Baut ein Industriegebiet“ und „Startet ein Programm: Infrastrukturprogramm“." : "Das ist wenig, hier musst du nichts tun."}`;
   if (/ (atomkraftwerk|kernkraftwerk|atomreaktor|elektroauto|internet|computer|smartphone|satellit)\w* /.test(t) && S.jahr < 1950) return "Das gibt es in deiner Zeit noch nicht. Strom bringt „Baut ein Kraftwerk“, neue Technik findest du unter „Forschung“.";
@@ -48,6 +74,7 @@ function umschreiben(S, satz) {
   if (/^ (erhoeht|steigert|foerdert|hebt) (die )?geburten\w* /.test(t)) return "Startet ein Programm: Familienhilfe";
   if (/ schulpflicht /.test(t) && /^ (fuehrt|verlaengert|erhoeht) /.test(t)) return "Startet ein Programm: Bildungsoffensive";
   if (/^ (verbietet|beendet|stoppt) (die )?kinderarbeit /.test(t)) return "Startet ein Programm: Förderung guter Arbeit";
+  if (reparaturHinweis(S, s, t)) return null;
   // Reparieren meint die Schäden am Ort, nicht neue Förderung oder Industrie
   if (/^ (repariert|repariere|setzt|baut) /.test(t) && (/^ reparier/.test(t) || / (instand|wieder auf) $/.test(t))) { const R = regionAus(S, s).filter(i => S.b[i] === S.ich); if (R.length === 1 && schadenListe(S, S.ich).some(x => x.i === R[0])) return `Repariert alle Schäden in ${REG[R[0]].n}`; }
   // Fremde Betriebe sind Ziel der Bomber. Im Krieg trifft es die stärkste Industrie, die der Gegner hat
