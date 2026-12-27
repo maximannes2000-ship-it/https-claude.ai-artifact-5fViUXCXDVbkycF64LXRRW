@@ -28,6 +28,7 @@ function reparaturHinweis(S, text, t) {
       return "Ich kann den Reparaturort nicht zuordnen. Nenne eine eigene Provinz oder schreibe „Repariert alle Schäden“.";
   }
   if (R.length === 1 && !schadenListe(S, S.ich).some(x => x.i === R[0])) return `${REG[R[0]].n}: Dort ist nichts beschädigt.`;
+  const K = reparaturArten(S, t, R); if (R.length === 1 && K.length && !schadenOffen(S, `${R[0]}.${K.join("+")}`).length) return `${REG[R[0]].n}: ${schadenListe(S, S.ich).some(x => x.i === R[0] && K.includes(x.k)) ? "Diese Reparatur läuft schon" : `${BAUT[K[0]].n} ist dort nicht beschädigt`}.`;
   return "";
 }
 // Was man auf der Karte oder in einem Fenster selbst einstellt: Der Stab sagt, wo, statt etwas anderes zu tun
@@ -68,8 +69,7 @@ function umschreiben(S, satz) {
   if (/^ (verbietet|beendet|stoppt) (die )?kinderarbeit /.test(t)) return "Startet ein Programm: Förderung guter Arbeit";
   if (reparaturHinweis(S, s, t)) return null;
   // Reparieren meint die Schäden am Ort, nicht neue Förderung oder Industrie
-  if (/^ (repariert|repariere|setzt|baut) /.test(t) && (/^ reparier/.test(t) || / (instand|wieder auf) $/.test(t))) { const R = regionAus(S, s).filter(i => S.b[i] === S.ich); if (R.length === 1 && schadenListe(S, S.ich).some(x => x.i === R[0])) return `Repariert alle Schäden in ${REG[R[0]].n}`; }
-  if (/^ (repariert|repariere) .* in /.test(t) && !regionAus(S, s).length) { const L = genannt(s).l.filter(c => c !== S.ich), E = L.length === 1 ? [...new Set(schadenListe(S, S.ich).map(x => x.i))].filter(i => REG[i].o === L[0]).slice(0, 4) : []; if (E.length) return `Repariert alle Schäden in ${aufz(E.map(i => REG[i].n))}`; }
+  if (/^ (setzt|baut) .* (instand|wieder auf) $/.test(t)) { const R = regionAus(S, s).filter(i => S.b[i] === S.ich); if (R.length && schadenListe(S, S.ich).some(x => R.includes(x.i))) return s.replace(/^\s*(setzt|baut)/i, "Repariert").replace(/\s+(instand|wieder\s+auf)\s*$/i, /^\s*baut/i.test(s) && !reparaturArten(S, t, R).length ? " alles" : ""); }
   // Fremde Betriebe sind Ziel der Bomber. Im Krieg trifft es die stärkste Industrie, die der Gegner hat
   if (/^ (bombardiert|bombardiere|bombt|zerbombt) .*(fabrik\w*|industrie\w*|werke?|werften|kraftwerke?|raffinerien?|ruestung\w*) /.test(t) && !regionAus(S, s).length) { const c = genannt(s).l.find(x => x !== S.ich); if (c) { const Z = besitz(S, c).sort((a, b) => roheBip(S, b) - roheBip(S, a)), i = krieg(S, S.ich, c) ? Z[0] : null; return `Bombardiert ${i != null ? REG[i].n : LAND[c].name}`; } }
   if (/^ (schickt|sendet|verlegt|bringt) (alle |die |unsere |mehr |ein paar )*(u boote?|schiffe|kriegsschiffe|zerstoerer|kreuzer) /.test(t) && / (in|nach|vor|ins) /.test(t)) return s.replace(/^\s*\S+\s+(?:(?:alle|die|unsere|mehr|ein paar)\s+)*\S+/i, "Verlegt die Flotte");

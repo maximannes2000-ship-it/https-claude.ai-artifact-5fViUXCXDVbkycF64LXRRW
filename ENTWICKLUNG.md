@@ -377,3 +377,10 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - vorhaben.js `projektHakt`: Die Aufgabe „Projekte verzögern sich“ erscheint nur unter 70 % Tempo oder ab zwei Monaten Verspätung.
 - Gemessen über 60 Wochen je Land, je drei Partien (werkzeuge/ratkasse.js): Runden mit Verzögerungsmeldung von 24 bis 38 auf 0 bis 3, Deutschland neue Schulden 800 statt 1744, Argentinien 511 statt 603, Türkei 162 statt 208. Heer und Kriege von Schweden und den Niederlanden über acht Partien unverändert. Prüfung Teil 61.
 - Behoben: Die Tippfehler-Erkennung (`berichtige`) las „Schäden“ als „Schweden“. werkzeuge/tippfehler.js prüft alle Wörter im Spiel darauf, es war das einzige.
+
+## Fassung 71 (2026-12-27, 18-Uhr-Lauf)
+- Ergänzung von ChatGPT zu Pull Request 8 (Reparatur eines Gebäudes darf andere Schäden nicht mitnehmen) als genauer Auftrag gelöst: `staat:heil:<Region>.<Gebäude>` und `alle.<Gebäude>`, gelesen von `heilTeil` in staat.js. `reparaturOrte` und `reparaturArten` trennen auch „die Fabrik in Berlin und die Straße in Bayern“. Läuft die Reparatur schon, sagt `reparaturHinweis` das.
+- `glattGeld` in wirtschaft.js: Kosten unter 10 Mio. behalten Nachkommastellen. Vorher kostete jede Maßnahme mindestens 1 Mio., für Liberia mehr als eine Monatseinnahme.
+- `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
+- Prüfung Teil 62.
+

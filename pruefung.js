@@ -785,7 +785,7 @@ if (teil("60")) {   // Fassung 69: Alltagsbefehle, die bisher etwas anderes ausl
   soll(/^handel:/.test(nm("Sucht neue Handelspartner")), "Handelspartner: " + nm("Sucht neue Handelspartner"));
   soll(/^lenk:arm:zieh/.test(nm("Schickt U-Boote in den Atlantik")), "U-Boote: " + nm("Schickt U-Boote in den Atlantik"));
   soll(/^bau:forsch/.test(nm("Baut ein Forschungszentrum")) && /^bau:hof/.test(nm("Baut mehr Landwirtschaft")) && /^kauf:nahrung/.test(nm("Speichert mehr Nahrung")), "Bauten und Vorräte falsch verstanden");
-  soll(nm("Repariert die Fabrik in Berlin") === "?", "Reparatur ohne Schaden: " + nm("Repariert die Fabrik in Berlin")); g.gebStand(S); schade(S, berlin, "fabrik", .5); soll(nm("Repariert die Fabrik in Berlin") === `lenk:staat:heil:${berlin}`, "Reparatur mit Schaden: " + nm("Repariert die Fabrik in Berlin"));
+  soll(nm("Repariert die Fabrik in Berlin") === "?", "Reparatur ohne Schaden: " + nm("Repariert die Fabrik in Berlin")); g.gebStand(S); schade(S, berlin, "fabrik", .5); soll(nm("Repariert die Fabrik in Berlin") === `lenk:staat:heil:${berlin}.fabrik`, "Reparatur mit Schaden: " + nm("Repariert die Fabrik in Berlin"));
   // Auch bei offenen Schäden darf ein fremder Ort keine landesweite Reparatur auslösen.
   for (const ort of ["Paris", "Berlin und Paris", "Atlantis", "ganz Frankreich"])
     soll(nm("Repariert die Fabrik in " + ort) === "?", "Falscher Reparaturort: " + ort);
@@ -803,5 +803,15 @@ if (teil("61")) {   // Fassung 70: Rat und Aufgabenliste widersprechen sich nich
   const T = g.neuesSpiel("GER"), i = g.LAND.GER.haupt, nm = t => { const d = g.deute(T, t); return d.unklar ? "?" : d.aktionen.map(a => a.name).join("+"); }; g.gebStand(T); schade(T, i, "fabrik", .5); soll(nm("Repariert die Schäden in der Hauptstadt") === "staat:heil:" + i, "Hauptstadt: " + nm("Repariert die Schäden in der Hauptstadt"));
   soll(!g.genannt("Behebt alle Schäden").l.length && g.genannt("Schließt ein Handelsabkommen mit Scheden").l[0] === "SWE", "Schäden gelten als Schweden");
   soll(nm("Repariert die Schäden in Frankreich") === "?", "Reparatur in Frankreich"); const p = g.besitz(T, "FRA")[0]; T.b[p] = "GER"; schade(T, p, "fabrik", .5); soll(nm("Repariert die Schäden in Frankreich") === "staat:heil:" + p, "Besetzte Provinz: " + nm("Repariert die Schäden in Frankreich"));
+}
+if (teil("62")) {   // Fassung 71: Reparaturen gelten genau für das genannte Gebäude
+  const S = g.neuesSpiel("GER", { schritt: "woche" }), b = g.LAND.GER.haupt, y = REG.findIndex(r => r.n === "Bayern"), nm = t => { const d = g.deute(S, t); return d.unklar ? "?" : d.aktionen.map(a => a.name || a.art).join("+"); }; g.gebStand(S);
+  schade(S, b, "fabrik", .5); schade(S, b, "strasse", .4); schade(S, y, "strasse", .4); const H = "staat:heil:";
+  for (const [t, n] of [["Repariert die Fabrik in Berlin", `${H}${b}.fabrik`], ["Repariert die Straße in Berlin", `${H}${b}.strasse`], ["Repariert die Schäden an der Fabrik in Berlin", `${H}${b}.fabrik`], ["Setzt die Fabrik in Berlin instand", `${H}${b}.fabrik`], ["Repariert alle Schäden in Berlin", `${H}${b}`], ["Baut Berlin wieder auf", `${H}${b}`], ["Repariert alle Straßen", `${H}alle.strasse`], ["Repariert alle Schäden", `${H}alle`], ["Repariert die Fabrik in Berlin und die Straße in Bayern", `${H}${b}.fabrik+${H}${y}.strasse`], ["Repariert das Kraftwerk in Berlin", "?"], ["Repariert die Brücken", "instand"]]) soll(nm(t) === n, `${t} gibt ${nm(t)} statt ${n}`);
+  g.runde(S, g.deute(S, "Repariert die Fabrik in Berlin").aktionen, 6, g.leer()); const W = S.ws.filter(q => q.rep && q.c === "GER" && !q.am).map(q => q.k + q.i).join(); soll(W === "fabrik" + b, "Beauftragt wurde " + W);
+  soll(nm("Repariert die Fabrik in Berlin") === "?" && /läuft schon/.test(g.deute(S, "Repariert die Fabrik in Berlin").rat), "Laufende Reparatur löst etwas anderes aus");
+  for (const c of ["LBR", "NPL", "IRN", "SWE", "GER"]) { const T = g.neuesSpiel(c), e = g.haushalt(T, c).ein, k = g.kosten(T, { art: "handel", ziel: "USA" }); soll(k > 0 && k < e * .03, `Handelsabkommen kostet ${c} ${k} bei ${e} Einnahmen`); }
+  { const T = g.neuesSpiel("IRN", { schritt: "woche" }), w = T.w.IRN; w.gold = .5; T.befehle = (T.befehle || 0) + 1; for (let i = 0; i < 5; i++) T.chronik.push({ d: "", b: "x", n: 6, a: 0 }); const V = g.vorschlaege(T); soll(V.length && !V.some(v => g.pruefeListe(T, g.deute(T, v).aktionen).reduce((s, x) => s + (x.ok && x.k || 0), 0) > 1.5), "Rat auf Kredit im Frieden: " + V.join(" / ")); }
+  { const T = g.neuesSpiel("CAN", { schritt: "woche" }), w = T.w.CAN; T.kriege[["CAN", "GER"].sort().join("|")] ??= 1; w.gold = 1; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .85; T.befehle = (T.befehle || 0) + 1; soll(g.feinde(T, "CAN").length && g.geldNot(T) && g.vorschlaege(T).some(v => /^(Erhöht|Senkt)/.test(v)), "Kein Spartipp im Krieg: " + g.vorschlaege(T).join(" / ")); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

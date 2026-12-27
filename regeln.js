@@ -890,6 +890,7 @@ function antwortOhneKI(S, text) {
 }
 function vorschlaege(S) {                                         // machbar, nicht schon beschlossen und passend zur Kasse
   const L = vorschlaegeRoh(S).filter(x => !ueberfluessig(S, x) && !ratSperre(S, x)); if (S.ich && geldKnapp(S)) L.splice(1, 0, ...sparTipps(S).filter(x => !L.includes(x.t)).slice(0, L.length < 3 ? 2 : 1).map(x => x.t));
+  else if (S.ich && (geldNot(S) || L.length < 3 && S.w[S.ich].gold < haushalt(S, S.ich).ein * .5)) { const x = sparTipps(S).find(x => !L.includes(x.t) && !/^Beendet /.test(x.t)); if (x) L.splice(2, 0, x.t); }   // im Krieg oder bei leerer Kasse nennt der Stab eine Quelle für das Geld, rüsten bleibt möglich
   if (!L.length) L.push(sparTipps(S)[0]?.t || "Hebt die Moral mit einer Rundfunkrede"); return L.slice(0, 5);   // nie ganz ohne Rat
 }
 // Angriffsziele, die ein Verband des Heeres auch wirklich erreicht. Orte, an denen der Angriff schon mehrmals scheiterte, bleiben weg
