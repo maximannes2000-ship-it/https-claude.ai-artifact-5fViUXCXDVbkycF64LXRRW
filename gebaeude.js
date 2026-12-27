@@ -44,7 +44,7 @@ function gzMonat(S, L, dt) {
 function kiReparatur(S, c, max = 1) { let n = 0; for (const x of schadenListe(S, c)) { if (n >= max) break; if (x.d < .12 || repLaeuft(S, x.i, x.k) || REG[x.i].nb.some(j => krieg(S, c, S.b[j])) && x.d < .3) continue; repAuftrag(S, c, x.i, x.k); n++; } return n; }
 
 // --- Handgriffe des Spielers im Provinzfenster. Wirkung ab dem nächsten Rundenabschluss, der Text sagt, was geschah ---
-const bauMoeglich = (S, i, k, c = S.ich) => S.b[i] !== c ? "Gehört dir nicht" : S.n[c].exil ? "Deine Regierung ist im Exil" : bautSperre(S, i, k);
+const bauMoeglich = (S, i, k, c = S.ich) => S.b[i] !== c ? "Gehört dir nicht" : bautSperre(S, i, k);
 function gebTat(S, i, k, tat) {
   provinzStart(S); const c = S.ich, n = BAUT[k].n, ort = inReg(i); if (S.b[i] !== c) return { ok: 0, t: "Gehört dir nicht." };
   if (tat === "bau" || tat === "schlange") { const zu = bauMoeglich(S, i, k); if (zu) return { ok: 0, t: zu + "." }; const q = wsAuf(S, c, { t: "geb", k, i, K: bautKosten(S, i, k), d: BAUT[k].d }); if (tat === "bau") wsVorn(S, q); const e = wsEnde(S).get(q); q.e0 = q.e1 = e; return { ok: 1, q, t: `${n} ${ort}: ${wsLaeuft(S).has(q) ? "Der Bau beginnt mit dieser Runde" : "steht in der Warteschlange"}, fertig etwa ${monatName(e)}.` }; }

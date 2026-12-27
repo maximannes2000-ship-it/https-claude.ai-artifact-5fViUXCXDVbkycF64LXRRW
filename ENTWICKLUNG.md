@@ -384,6 +384,13 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 77 (2026-12-28, 0-Uhr-Lauf)
+- Spielen im Exil (typisch Polen nach etwa zehn Wochen): Bisher löschte `wsSchritt` jede Runde still alle Aufträge, Großprojekte verschwanden, und der Stab riet zu Handelsabkommen. Jetzt laufen Bau, Ausbildung und Fertigung in gehaltenen Provinzen weiter, für alle Länder gleich. Großprojekte des Spielers pausieren (`p.exil`) und laufen nach der Rückkehr weiter. Forschung und neue Großprojekte sperrt `erledigt` mit Begründung.
+- `befreiung`: Verbündete geben auch dem Spieler im Exil befreites Kernland zurück. Vorher behielten sie es.
+- Warnung `exil` (ganz oben, führt zur Hauptstadt) und eigener Rat im Exil in `vorschlaegeRoh`. `UI.zu` versteht jetzt `{ ort }`.
+- `wegweiser`: Bitten an Verbündete um Angriff, Truppen oder Hilfe bekommen eine Erklärung. Vorher griff das eigene Heer an oder der Stab bot dem Gegner Frieden an.
+- Prüfung Teil 68, werkzeuge/sprung.js vergleicht alle Werte aller spielbaren Länder vor und nach der ersten Runde.
+
 ## Fassung 76 (2026-12-27, 23-Uhr-Lauf)
 - Fehler: `proKopf` merkt sich Werte je Runde. Ein Land, das erst frei wird (30 spielbare Länder wie IND, AUT, ISL, LBY und jede Kolonie im Spiel), rechnete seine Fachkräfte deshalb mit einer Wirtschaftsleistung von null aus und hatte danach dauerhaft 25 bis 70 % Mangel. `befreie` und `neuerStaat` leeren jetzt den Merker (`PKM.delete(S)`). Wer Besitz außerhalb eines Rundenwechsels ändert und dann `proKopf` braucht, muss das ebenso tun.
 - `fachNachholen(S)` berichtigt alte Spielstände einmal (`S.fachOk`).

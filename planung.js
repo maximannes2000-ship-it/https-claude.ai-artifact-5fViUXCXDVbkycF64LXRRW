@@ -29,6 +29,7 @@ function bauStatus(S, typ, geplant) {                              // für das e
 }
 // --- Keine Doppelungen: Was ist schon entschieden, läuft oder ist fertig? ---
 function erledigt(S, a) {
+  if (S.n[S.ich].exil && (a.art === "projekt" || a.art === "strat" && /^tech:/.test(a.name) || a.art === "lenk" && /^staat:fz/.test(a.name))) return `Im Exil ruht das, bis ${REG[LAND[S.ich].haupt].n} wieder frei ist`;
   const c = typeof a.ziel === "string" ? a.ziel : null, w = S.w[S.ich];
   if (["sonder", "anwerben", "anlage"].includes(a.art)) return sonderSperre(S, a);
   if (a.art === "org") return orgSperrgrund(S, a);

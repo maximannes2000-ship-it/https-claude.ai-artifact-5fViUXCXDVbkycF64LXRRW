@@ -36,7 +36,7 @@ const bauTempo = (S, c) => c === S.ich ? .5 + .5 * minister(S, "infra") : 1;   /
 function projektSchritt(S, L, dt) {
   for (const c in S.w) S.w[c].projk = 0;
   for (const p of [...S.proj]) {
-    const w = S.w[p.c], n = S.n[p.c], P = PROJEKT[p.typ], ich = p.c === S.ich; if (!n.lebt || n.exil) { S.proj.splice(S.proj.indexOf(p), 1); continue; }
+    const w = S.w[p.c], n = S.n[p.c], P = PROJEKT[p.typ], ich = p.c === S.ich; if (!n.lebt || n.exil && !ich) { S.proj.splice(S.proj.indexOf(p), 1); continue; } if (ich && n.exil) { if (!p.pause) p.pause = p.exil = 1; continue; } if (p.exil) { if (p.pause) p.pause = 0; delete p.exil; }
     if (p.pause) { p.grund = "Pausiert"; const x = p.kosten * .004 * dt; w.projk += x / dt; p.bez += x; p.kosten += x; continue; }
     const soll = Math.min(1 - p.f, dt / p.d * p.tempo * (bauTempo(S, p.c) * exProj(S, p))), M = pMaterial(S, p.c, p.typ, p.stufe); let q = 1, grund = "";
     for (const k in M) { const da = w.lager[k] / Math.max(1e-9, M[k] * soll); if (da < q) { q = Math.max(0, da); grund = `Es fehlt ${ROH[k][0]}`; } }

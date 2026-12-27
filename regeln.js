@@ -535,7 +535,7 @@ function weltzug(S, L, dt = 1) {
   }
 }
 function befreiung(S, L) {                                        // Verbündete geben befreites Kernland zurück
-  for (const w of L.wechsel) { const o = REG[w.i].o; if (S.b[w.i] !== w.neu || o === w.neu || w.neu === S.ich || !istKern(w.i, o)) continue; if (S.n[o].lebt && !S.n[o].exil && verb(S, o, w.neu)) { w.durch = w.neu; S.b[w.i] = o; w.neu = o; } }
+  for (const w of L.wechsel) { const o = REG[w.i].o; if (S.b[w.i] !== w.neu || o === w.neu || w.neu === S.ich || !istKern(w.i, o)) continue; if (S.n[o].lebt && (!S.n[o].exil || o === S.ich) && verb(S, o, w.neu)) { w.durch = w.neu; S.b[w.i] = o; w.neu = o; } }
   for (const o in LAND) { const n = S.n[o]; if (n.lebt && !n.exil || !n.opfer || n.wieder || o === S.ich) continue; const h = S.b[LAND[o].haupt]; if (h === n.opfer || h === S.ich) continue;
     if (h === o) { if (n.lebt) { n.exil = false; n.wieder = 1; n.moral = 65; } continue; }
     const kern = []; for (let i = 0; i < REG.length; i++) if (istKern(i, o)) kern.push(i); const frei_ = kern.filter(i => S.b[i] === h || verb(S, S.b[i], h));
@@ -915,6 +915,10 @@ function vorschlaegeRoh(S) {
   const stark = F.filter(f => S.n[f].heer > n.heer * .8 && !S.n[f].exil);
   const zivil = !stark.some(f => grenzt(S, ich, f)) && (istKopf(S) && (S.bund[n.block]?.name || S.vorhaben.length > 1) || S.chronik.length > 4 && !S.chronik.slice(-6).some(c => c.a));
   if (S.buendnisfall && !krieg(S, ich, S.buendnisfall) && S.n[S.buendnisfall]?.lebt) { const q = [`Erfüllt den Bündnisfall und erklärt ${dativ(S.buendnisfall)} den Krieg`, "Befestigt die Grenzen und schanzt euch ein", "Schickt den Partnern im Bündnis Waffen und zieht neue Divisionen ein"]; if (macht(S, S.buendnisfall) > macht(S, ich) * 1.3) q.push(q.shift()); return q; }
+  if (n.exil && F.length) {   // Im Exil zählt nur die Rückkehr: Heimat befreien, wo es geht, sonst halten, den Besatzer schwächen und um Geld bitten
+    const v = S.b[LAND[ich].haupt], q = o.filter(x => x), t = `Schickt Agenten zur Sabotage gegen ${akk(v)}`, C = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !krieg(S, ich, c)).map(c => ({ c, p: bitteP(S, c), t: `Bittet ${akk(c)} um Finanzhilfe` })).filter(x => x.p > .2 && !neulich(x.t)).sort((x, y) => y.p * macht(S, y.c) - x.p * macht(S, x.c))[0];
+    if (n.schanze < SCHANZGENUG) q.push("Befestigt die Grenzen und schanzt euch ein"); if (C) q.push(C.t); if (krieg(S, ich, v) && !neulich(t)) q.push(t); if (!aufPump(S) && !neulich("Zieht neue Divisionen ein")) q.push("Zieht neue Divisionen ein"); if (n.moral < 60 && !neulich("Rundfunkrede")) q.push("Hebt die Moral mit einer Rundfunkrede"); return q;
+  }
   if (zivil) {
     const q = [], C = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !verb(S, ich, c) && !krieg(S, ich, c)), P = C.map(c => ({ c, p: buendnisP(S, c), h: handelP(S, c), g: macht(S, c) }));
     const nah = c => km(LAND[c].haupt, LAND[ich].haupt) < 3000 ? 3 : 1, fr = F.filter(f => !eben(f)).map(f => ({ f, p: friedenP(S, f) })).sort((x, y) => y.p - x.p)[0]; if (fr && fr.p > .2) q.push(`Bietet ${dativ(fr.f)} Frieden an`);

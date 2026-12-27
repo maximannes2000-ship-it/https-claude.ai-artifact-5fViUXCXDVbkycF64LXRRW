@@ -172,7 +172,7 @@ function wsTat(S, id, tat) {
 const wsAlt = S => { for (const q of S.ws) if (q.k === "schiff") q.k = "zer"; };
 const provinzStart = S => { gebStand(S); if (S.ws?.length) wsAlt(S); S.geb ??= {}; S.gx ??= {}; S.ws ??= []; S.gut ??= {}; for (const c in LAND) S.gut[c] ??= { masch: 0, kons: 0, waff: 0, lkw: 0 }; truppenStart(S); };
 function wsSchritt(S, L, dt) {
-  provinzStart(S); for (const c in S.w) S.w[c].milk = 0; S.ws = S.ws.filter(q => S.n[q.c]?.lebt && !S.n[q.c].exil && (q.t !== "geb" || S.b[q.i] === q.c)); const LF = {}, LEER = {};
+  provinzStart(S); for (const c in S.w) S.w[c].milk = 0; S.ws = S.ws.filter(q => S.n[q.c]?.lebt && (q.t !== "geb" || S.b[q.i] === q.c)); const LF = {}, LEER = {};
   for (const q of [...S.ws]) {
     if (wsBahn(q) === "ein") { if (q.i == null) q.i = einOrt(S, q.c, q.k); else if (S.b[q.i] !== q.c) { const v = q.f / 2; q.f = +(q.f - v).toFixed(6); q.K = runde4(q.K + q.K * v); const alt = REG[q.i].n; q.i = einOrt(S, q.c, q.k); if (q.c === S.ich) melde(S, L, `${alt} ist verloren. ${wsName(q)} entsteht jetzt ${inReg(q.i)}, die Hälfte der Arbeit war umsonst.`, 2, "proj", q.c); } }   // K wächst mit, damit Bezahltes und Gesamtpreis zusammenpassen
     if (!(LF[q.c] ??= wsLaeuft(S, q.c)).has(q)) { q.grund = q.pause ? "Pausiert" : wsBahn(q) === "ein" ? "Wartet auf einen freien Platz" : "Wartet auf eine freie Linie"; continue; } const w = S.w[q.c], ich = q.c === S.ich, v = wsV(S, q), kas = q.t === "ein" && TYP[q.k].ort === "kas", soll = Math.min(1 - q.f, dt / q.d * v); let x = 1, grund = ""; const M = wsMaterial(S, q); if (q.t === "mod") { const td = logDeckung(S, q.c).teile; if (td < .97) { x = Math.max(.25, td); grund = "Es fehlen Ersatzteile"; } }
