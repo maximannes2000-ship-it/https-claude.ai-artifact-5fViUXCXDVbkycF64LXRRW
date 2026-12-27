@@ -13,9 +13,9 @@ const autoVon = (S, k) => { const A = AUTOV[k], x = (S.autov ??= {})[k] ??= { an
 const AUTOMOD = { hand: "Manuell", rat: "Nur Empfehlungen", auto: "Automatisch" };
 function autoSetz(S, k, was, w) { const x = autoVon(S, k); if (was === "mod") { if (!AUTOMOD[w]) return x; autoSetz(S, k, "an", w === "auto"); x.mod = w; return x; } if (was === "an") { x.an = w ? 1 : 0; if (k === "forsch") { S.fauto = !!w; x.selbst = w ? 1 : 0; } } else if (was === "b") x.b = klemm(+w || 0, 1, 60); else if (was === "g") x.g = +w; else if (AUTOV[k].p[1][w]) x.p = w; return x; }
 const autoGeld = (S, k) => S.w[S.ich] ? haushalt(S, S.ich).ein * autoVon(S, k).b / 100 : 0;                                   // im Monat
-// Das Budget gilt pro Monat. Bei Reparaturen beschleunigt das Bautempo auch die Zahlungen.
-const repMonatsrate = (S, q) => q.K / Math.max(1, q.d / wsV(S, q));
-const autoLauf = (S, k) => (S.ws || []).filter(q => q.c === S.ich && q.am === k).reduce((s, q) => s + (q.pause ? 0 : k === "rep" ? repMonatsrate(S, q) : q.K / Math.max(1, q.d)), 0);
+// Das Budget gilt pro Monat. Das Bautempo bestimmt die Zahlungen für Neubauten und Reparaturen.
+const bauMonatsrate = (S, q) => q.K / Math.max(1, q.d / wsV(S, q));
+const autoLauf = (S, k) => (S.ws || []).filter(q => q.c === S.ich && q.am === k).reduce((s, q) => s + (q.pause ? 0 : k === "rep" || k === "bau" ? bauMonatsrate(S, q) : q.K / Math.max(1, q.d)), 0);
 // Am Beginn jeder Runde, vor den Befehlen des Spielers gerechnet wird. Gibt die Taten als Text zurück
 function autoRunde(S, L, nur) {
   const c = S.ich, w = S.w[c], n = S.n[c]; if (!nur) S.autob = []; if (!S.autov || !n?.lebt || n.exil) return; provinzStart(S); const not = geldNot(S); if (!nur) autoBremse(S, not); let topf = autoFrei(S); const zahl = x => { topf = Math.max(0, topf - x); return x; };
@@ -26,14 +26,36 @@ function autoRunde(S, L, nur) {
   mach("rep", (x, m, geld) => { const T = [], V = AUTOV.rep.p[1][x.p][1]; for (const s of schadenListe(S, c).filter(s => s.d * 100 >= x.g && !repLaeuft(S, s.i, s.k)).sort((a, b) => (V ? V.includes(b.k) - V.includes(a.k) : 0) || b.d - a.d)) { 
     if (T.length >= 4) break;
     const plan = { t: "geb", c, i: s.i, k: s.k, K: repKosten(S, s.i, s.k), d: repDauer(S, s.i, s.k) };
-    const rate = repMonatsrate(S, plan), monate = plan.K / Math.max(1e-6, geld * .98);
+    const rate = bauMonatsrate(S, plan), monate = plan.K / Math.max(1e-6, geld * .98);
     const lang = rate > geld && monate <= 6;
     if (lang) plan.d = Math.ceil(monate * wsV(S, plan) * 100) / 100;
-    const K = repMonatsrate(S, plan);
+    const K = bauMonatsrate(S, plan);
     if (K > geld) { if (!T.length && !autoLauf(S, "rep")) x.l = `Das Budget reicht nicht: ${BAUT[s.k].n} ${inReg(s.i)} kostet ${fmtGeld(K)} im Monat`; continue; }
     const q = repAuftrag(S, c, s.i, s.k);
     q.d = plan.d; q.am = "rep"; wsVorn(S, q); geld -= zahl(K); T.push({ t: `Reparatur beginnt${lang ? " in kleinen Schritten" : ""}, ${BAUT[s.k].n} ${inReg(s.i)}`, i: s.i }); } return T; });
-  mach("bau", (x, m, geld) => { if (arm || not) return; const T = [], K = AUTOV.bau.p[1][x.p][1]; let n = S.ws.filter(q => q.c === c && q.am === "bau").length; while (n < x.g) { const B = []; for (const i of besitz(S, c)) for (const k of K) if (!imBau(S, i, k) && !bautSperre(S, i, k) && bautKosten(S, i, k) * (1 / Math.max(1, BAUT[k].d) + BAUT[k].u / 12) <= geld) B.push({ i, k, w: bautWert(S, i, k) * (REG[i].nb.some(j => krieg(S, c, S.b[j])) ? .3 : 1) }); const b = waehl(B, m); if (!b) break; const q = wsAuf(S, c, { t: "geb", i: b.i, k: b.k, K: bautKosten(S, b.i, b.k), d: BAUT[b.k].d }); q.am = "bau"; geld -= zahl(q.K / Math.max(1, q.d)); n++; T.push({ t: `Baubeginn, ${BAUT[b.k].n} ${inReg(b.i)}`, i: b.i }); } return T; });
+  mach("bau", (x, m, geld) => {
+    if (arm || not) return;
+    const T = [], K = AUTOV.bau.p[1][x.p][1];
+    let n = S.ws.filter(q => q.c === c && q.am === "bau").length;
+    while (n < x.g) {
+      const B = [];
+      for (const i of besitz(S, c)) for (const k of K) {
+        if (imBau(S, i, k) || bautSperre(S, i, k)) continue;
+        const plan = { t: "geb", c, i, k, K: bautKosten(S, i, k), d: BAUT[k].d };
+        const rate = bauMonatsrate(S, plan);
+        if (rate + plan.K * BAUT[k].u / 12 <= geld)
+          B.push({ plan, rate, w: bautWert(S, i, k) * (REG[i].nb.some(j => krieg(S, c, S.b[j])) ? .3 : 1) });
+      }
+      const b = waehl(B, m);
+      if (!b) break;
+      const q = wsAuf(S, c, b.plan);
+      q.am = "bau";
+      geld -= zahl(b.rate);
+      n++;
+      T.push({ t: `Baubeginn, ${BAUT[q.k].n} ${inReg(q.i)}`, i: q.i });
+    }
+    return T;
+  });
   mach("trupp", (x, m, geld) => { const grund = autoGrund(S); if (!grund) { if (nur) x.l = "Zurzeit gibt es keinen Grund für neue Truppen"; return; } if (arm || not || (w.mq || 0) * 100 >= x.g) return; const T = []; for (const k of AUTOV.trupp.p[1][x.p][1]) { if (T.length >= 2) break; const a = { art: "truppe", name: k, wert: 1 }, G = truppeGeld(S, a); if (G.K / Math.max(1, G.d) + einUnterhalt(S, k) > geld || truppeSperre(S, a) || wsVon(S, c, "ein").some(q => q.k === k && !wsLaeuft(S).has(q))) continue; const r = fuehreTruppe(S, a); if (!r.ok) continue; const q = S.ws[S.ws.length - 1]; q.am = "trupp"; geld -= zahl(G.K / Math.max(1, G.d) + einUnterhalt(S, k)); T.push({ t: `Ausbildung beginnt, ${TYP[k].n}${q.i != null ? " " + inReg(q.i) : ""}`, i: q.i }); } return T; });
   if (autoVon(S, "forsch").selbst || nur === "forsch") mach("forsch", x => { const T = [], art = AUTOV.forsch.p[1][x.p][1]; let geld = not ? 0 : Math.min(topf, autoGeld(S, "forsch")); while (alleZiele(S, c).length < Math.min(x.g, forschPlaetze(S, c))) { let b = null, w = 0; const Z = alleZiele(S, c); for (const M of techOffen(S, c)) if (!Z.includes(M[0]) && (!art || STRANG[TSTRANG[M[0]]][1] === art)) { const v = techWert(S, c, M); if (v > w) { w = v; b = M; } } if (!b || Z.length && zielRate(S, c, b) > geld) break; if (Z.length) geld -= zahl(zielRate(S, c, b)); STAAT.fz.los(S, b[0]); T.push({ t: `Neues Forschungsprojekt, ${b[4]}` }); } return T; });
   mach("finanz", x => { const vor = w.steuer.ein, vorV = w.steuer.verbrauch; let [lo, hi] = finZiel(S); if (x.p === "fest") lo = -9; const d = steuerKurs(S, c, [lo, hi], x.g, Math.min(1, takt(S)) * Math.max(1, takt(S))); const T = []; if (d && vor === w.steuer.ein) T.push({ t: `Verbrauchssteuer von ${kommaZ(vorV)} auf ${kommaZ(w.steuer.verbrauch)} %` }); else if (d) T.push({ t: `Einkommensteuer von ${kommaZ(vor)} auf ${kommaZ(w.steuer.ein)} %` }); if (not && w.fb > .1) { const a = w.fb; w.fb = +Math.max(.1, w.fb - .05).toFixed(3); T.push({ t: "Forschungsbudget gekürzt, das Geld ist knapp" }); } return T; });
