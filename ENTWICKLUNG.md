@@ -384,6 +384,14 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 76 (2026-12-27, 23-Uhr-Lauf)
+- Fehler: `proKopf` merkt sich Werte je Runde. Ein Land, das erst frei wird (30 spielbare Länder wie IND, AUT, ISL, LBY und jede Kolonie im Spiel), rechnete seine Fachkräfte deshalb mit einer Wirtschaftsleistung von null aus und hatte danach dauerhaft 25 bis 70 % Mangel. `befreie` und `neuerStaat` leeren jetzt den Merker (`PKM.delete(S)`). Wer Besitz außerhalb eines Rundenwechsels ändert und dann `proKopf` braucht, muss das ebenso tun.
+- `fachNachholen(S)` berichtigt alte Spielstände einmal (`S.fachOk`).
+- Rat: Ist ein Ministerium frei, steht „Besetzt alle freien Ministerien“ unter den ersten drei Vorschlägen.
+- Pull Request 12 von ChatGPT: Prüfung Teil 30 mit festem Zufall (`HEER_SEED`). Der Einbruch in Libyen mit Startwert 4 ist kein Rechenfehler: Ohne Eingriff gehen nach etwa sechs Monaten Stahl und Aluminium aus. Das Spiel warnt mehrere Wochen vorher, „Deckt alle Fehlmengen“ verhindert ihn.
+- Pull Request 13 von ChatGPT: `finanzPrognose` führt je Auftrag Rate und Restzahlung, beginnt bei der laufenden Woche und bucht Baukosten nur bis zur Fertigstellung (Prüfung in Teil 45).
+- Prüfung Teil 67.
+
 ## Fassung 75 (2026-12-27, 22-Uhr-Lauf)
 - Pull Request 11 von ChatGPT (wiederholte Fertigung) übernommen, etwas anders gelöst: `dauerLast(S)` in finanzen.js trennt Aufträge ohne Ende von einmaligen Bauten. Ihre Rate zählt in `kernPlan` als laufende Ausgabe, ihr Rest nicht als gedeckter Bau. `bauDrin` zieht beides ab.
 - Finanzseite: Wächst oder hält sich das Vermögen nur durch neue Kredite, sagt die Überschrift das, statt eine Reichweite der Rücklage zu nennen.

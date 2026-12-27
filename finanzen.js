@@ -66,9 +66,25 @@ function geldNot(S) { const w = S.w[S.ich], H = kernPlan(S), aus = H.laufend + H
 
 // --- Vorschau: zwölf Runden mit den heutigen Aufträgen und Steuern, gebucht wie in der echten Runde ---
 function finanzPrognose(S, n = 12, P = []) {
-  const c = S.ich, H = haushaltsPlan(S, P), t = takt(S), w = { gold: S.w[c].gold - H.einmal, schuld: S.w[c].schuld }, m = mon(S), E = wsEnde(S), o = [{ r: 0, gold: S.w[c].gold, schuld: S.w[c].schuld, saldo: 0 }], fremd = (S.w[c].goldf || 0) / Math.min(1, t) + (S.w[c].handg || 0);
-  const W = [...wsLaeuft(S)].map(q => ({ rate: q.K / Math.max(.25, q.d), bis: E.get(q) ?? 1e9, endlos: q.endlos })), jetzt = W.reduce((s, x) => s + x.rate, 0) || 1, f = wsKosten(S) / jetzt;
-  if (w.gold < 0) { w.schuld -= w.gold; w.gold = 0; } for (let r = 1; r <= n; r++) { const da = W.filter(x => x.endlos || x.bis >= m + (r - .5) * t).reduce((s, x) => s + x.rate * f, 0), saldo = (H.monat + wsKosten(S) - da) * t; w.gold += fremd * t; saldoBuchen(w, { saldo, ein: H.ein * t, aus: (H.laufend + da) }); o.push({ r, gold: w.gold, schuld: w.schuld, saldo }); } return o;
+  const c = S.ich, H = haushaltsPlan(S, P), t = takt(S), w = { gold: S.w[c].gold - H.einmal, schuld: S.w[c].schuld }, m = uhr(S), E = wsEnde(S), o = [{ r: 0, gold: S.w[c].gold, schuld: S.w[c].schuld, saldo: 0 }], fremd = (S.w[c].goldf || 0) / Math.min(1, t) + (S.w[c].handg || 0);
+  const L = wsLaeuft(S), W = [...L].map(q => ({ rate: wsRate(S, q, L), rest: Math.max(0, q.K - q.bez), bis: E.get(q) ?? Infinity, endlos: q.endlos }));
+  const ohneAuftraege = H.monat + W.reduce((s, x) => s + x.rate, 0);
+  if (w.gold < 0) { w.schuld -= w.gold; w.gold = 0; }
+  for (let r = 1; r <= n; r++) {
+    // Am Bauende nur den offenen Betrag buchen. Daueraufträge laufen weiter.
+    let zahlung = 0;
+    for (const x of W) {
+      if (x.endlos) { zahlung += x.rate * t; continue; }
+      const betrag = x.bis <= m + r * t ? x.rest : Math.min(x.rest, x.rate * t);
+      zahlung += betrag;
+      x.rest -= betrag;
+    }
+    const saldo = ohneAuftraege * t - zahlung;
+    w.gold += fremd * t;
+    saldoBuchen(w, { saldo, ein: H.ein * t, aus: H.laufend + zahlung / t });
+    o.push({ r, gold: w.gold, schuld: w.schuld, saldo });
+  }
+  return o;
 }
 // --- Lohnt sich ein Bau? Rechnet die Wirtschaft mit und ohne eine weitere Stufe durch, mit denselben Formeln wie die Runde ---
 function investition(S, i, k) {

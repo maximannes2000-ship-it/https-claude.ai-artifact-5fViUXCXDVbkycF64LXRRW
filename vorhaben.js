@@ -59,6 +59,8 @@ function projektTat(S, id, tat) {
 const arbeitskraefte = (S, c) => popVon(S, c) * .44;               // in Mio.
 // Wohlstand je Kopf ändert sich langsam: einmal je Runde und Land gerechnet, das spart in langen Partien viel Zeit
 const PKM = new WeakMap(), proKopf = (S, c) => { const t = mon(S) + "|" + S.rn + "|" + (S.woche || 0); let x = PKM.get(S); if (!x || x.t !== t) PKM.set(S, x = { t, m: {} }); return x.m[c] ??= bipVon(S, c) / Math.max(.05, popVon(S, c)); };
+// Bis Fassung 75 rechnete ein frisch unabhängiges Land seine Fachkräfte mit einer Wirtschaftsleistung von null aus. Einmal je Spielstand nachholen
+function fachNachholen(S) { if (S.fachOk) return; S.fachOk = 1; for (const c in S.w) { const w = S.w[c]; if (!S.n[c]?.lebt || S.n[c].exil || !w.qual || !KOLONIE.includes(c) && !LAND[c].neu) continue; const f = fachBedarf(S, c) * (.94 + hashZahl(c + "fach") * .12); if (w.fach < f * .8) { w.fach = +f.toFixed(3); const q = qualStart(S, c); for (const k of QK) w.qual[k] = Math.max(w.qual[k], q[k]); } } }
 const fachBedarf = (S, c) => 3 + proKopf(S, c) / 45 + S.w[c].fb * 1.6 + projekte(S, c).filter(p => !p.pause).length * .4 + (imKrieg(S, c) ? .8 : 0);
 const fachMangel = (S, c) => S.w[c].qual ? QK.reduce((s, k) => s + mangelVon(S, c, k) * QUAL[k][2], 0) : klemm(1 - S.w[c].fach / fachBedarf(S, c), 0, .7);   // gewichtet über alle Berufe
 
@@ -144,7 +146,7 @@ function unabhaengigkeit(S, L, dt) {
 function befreie(S, L, z) {
   if (S.freiZ.includes(z)) return false; const alt = halter(S, z); S.freiZ.push(z); eigentum(S); const n = S.n[z]; Object.assign(n, { lebt: true, exil: false, heer: 4 + LAND[z].heer * .5, moral: 72, technik: Math.max(1, S.n[alt].technik * .8), block: null, bonus: 0, schanze: 0, flotte: LAND[z].flotte });
   for (let i = 0; i < REG.length; i++) if (REG[i].k === z && S.b[i] === alt) { S.b[i] = z; L.wechsel.push({ i, alt, neu: z, von: null }); }
-  landWirtschaft(S, z); S.pol[z] = politikNeu(S, z); S.pol[z].seit = mon(S); if (S.pol[z].form === "dem") S.pol[z].wahl = mon(S) + 24; const A = S.w[alt], Z = S.w[z], g = A.gold * .04, d = Math.min(Z.schuld, A.schuld * .1); A.gold = runde4(A.gold - g); Z.gold = runde4(g); A.schuld = runde4(A.schuld - d); Z.schuld = runde4(d); for (const k of RK) { const q = runde4(Math.min(Z.lager[k], A.lager[k] * .3)); A.lager[k] = runde4(A.lager[k] - q); Z.lager[k] = q; } S.bez[z] = alt === S.ich ? 40 : 5; delete S.unab[z]; if (alt === S.ich) for (const c in S.bez) if (c !== z && S.n[c].lebt) S.bez[c] = klemm(S.bez[c] + 3, -100, 100); return true;
+  PKM.delete(S); landWirtschaft(S, z); S.pol[z] = politikNeu(S, z); S.pol[z].seit = mon(S); if (S.pol[z].form === "dem") S.pol[z].wahl = mon(S) + 24; const A = S.w[alt], Z = S.w[z], g = A.gold * .04, d = Math.min(Z.schuld, A.schuld * .1); A.gold = runde4(A.gold - g); Z.gold = runde4(g); A.schuld = runde4(A.schuld - d); Z.schuld = runde4(d); for (const k of RK) { const q = runde4(Math.min(Z.lager[k], A.lager[k] * .3)); A.lager[k] = runde4(A.lager[k] - q); Z.lager[k] = q; } S.bez[z] = alt === S.ich ? 40 : 5; delete S.unab[z]; if (alt === S.ich) for (const c in S.bez) if (c !== z && S.n[c].lebt) S.bez[c] = klemm(S.bez[c] + 3, -100, 100); return true;
 }
 // Aufträge der anderen Regierungen: Investitionen und Reformen
 function regierenSchritt(S, L, dt) {

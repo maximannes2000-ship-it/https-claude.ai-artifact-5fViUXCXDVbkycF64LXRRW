@@ -383,7 +383,33 @@ if (teil("26")) {   // Fassung 38: Agenten abziehen, Verkäufe stoppen, Verbänd
   const T = g.neuesSpiel("DNK"); g.runde(T, [], 6, g.leer()); const B = g.armVon(T, T.ich).filter(x => !x.f); { const U = g.neuesSpiel("LBY"); g.runde(U, [], 6, g.leer()); const V = g.armVon(U, "LBY", 0); if (V.length === 2) { g.runde(U, [{ art: "lenk", name: "arm:aufl:" + V[0].id }], 6, g.leer()); g.runde(U, [], 6, g.leer()); soll(g.armVon(U, "LBY", 0).length === 1, "Der Stab teilt nach dem Auflösen wieder auf"); } } if (B.length === 1) soll(g.FUEHR.aufl.zu(T, { id: B[0].id }), "Letzter Verband auflösbar");
 }
 if (teil("30")) {   // Fassung 42: Haushaltsprognose mit Heer und Ersatz, Hilfslieferungen, Kredite
-  for (const c of ["SWE", "USA", "LBY", "GER"]) for (const schritt of ["woche", "monat", "quartal"]) { const S = g.neuesSpiel(c, { schritt }); S.armstab = false; let d = 0, a = 0; for (let i = 0; i < 4; i++) { const V0 = g.armVon(S, c).length, V = g.heerVorschau(S, c), m0 = S.n[c].heer; g.runde(S, [], 6, g.leer()); const t = { woche: .25, monat: 1, quartal: 3 }[schritt]; if (g.imKrieg(S, c)) continue; d += V.heer * t - S.habr.heer; a += S.habr.heer; soll(!V0 || Math.abs(V.ersatz * t - S.habr.ersatz) < Math.max(.3, S.habr.heer * .15), `Ersatz ${c} ${schritt} ${i}: ${V.ersatz * t} statt ${S.habr.ersatz}`); soll(S.n[c].heer >= m0 - 1, "Heer schrumpft"); } soll(Math.abs(d) <= Math.max(.05, a * .05), `Heereskosten ${c} ${schritt}: ${d} von ${a}`); }
+  // Gleiche Ausgangslage pro Fall. Auch die Spielkennung beeinflusst die Simulation.
+  const saat = Number(process.env.HEER_SEED ?? 1939) >>> 0;
+  let fall = 0;
+  for (const c of ["SWE", "USA", "LBY", "GER"]) for (const schritt of ["woche", "monat", "quartal"]) {
+    const zufall = Math.random, jetzt = Date.now, id = 1700000000000 + saat * 16 + fall++;
+    let seed = saat;
+    try {
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      Date.now = () => id;
+      const S = g.neuesSpiel(c, { schritt });
+      Date.now = jetzt;
+      S.armstab = false;
+      let d = 0, a = 0;
+      for (let i = 0; i < 4; i++) {
+        const V0 = g.armVon(S, c).length, V = g.heerVorschau(S, c), m0 = S.n[c].heer;
+        g.runde(S, [], 6, g.leer());
+        const t = { woche: .25, monat: 1, quartal: 3 }[schritt];
+        if (g.imKrieg(S, c)) continue;
+        d += V.heer * t - S.habr.heer;
+        a += S.habr.heer;
+        soll(!V0 || Math.abs(V.ersatz * t - S.habr.ersatz) < Math.max(.3, S.habr.heer * .15), `Ersatz ${c} ${schritt} ${i}: ${V.ersatz * t} statt ${S.habr.ersatz}`);
+        soll(S.n[c].heer >= m0 - 1, "Heer schrumpft");
+      }
+      if (process.env.V) console.log(c, schritt, saat, d, a);
+      soll(Math.abs(d) <= Math.max(.05, a * .05), `Heereskosten ${c} ${schritt} (HEER_SEED=${saat}): ${d} von ${a}`);
+    } finally { Date.now = jetzt; Math.random = zufall; }
+  }
   const S = g.neuesSpiel("SWE"), H = g.haushaltsPlan(S), B = g.finanzBild(S), sum = L => L.reduce((s, x) => s + x[1], 0); soll(Math.abs(sum(B.ein) - sum(B.aus) - H.monat) < .01, "Finanzbild und Prognose verschieden: " + (sum(B.ein) - sum(B.aus)) + " " + H.monat); const roh0 = JSON.stringify(S); g.heerVorschau(S, "SWE"); soll(JSON.stringify(S) === roh0, "Vorschau ändert den Spielstand");
   const D = t => g.deute(S, t), nm = t => (D(t).aktionen[0] || {}).name;
   for (const [t, n] of [["Schickt Finnland Lebensmittel", "gabe:nahrung"], ["Spendet Polen Hilfsgüter", "gabe:nahrung"], ["Liefert Polen 0,5 Mio. t Kohle", "gabe:kohle"], ["Gebt Finnland einen Kredit von 20 Mio. $", "kredit:24"], ["Leiht Norwegen 10 Mio.", "kredit:24"], ["Gewährt Finnland eine Finanzhilfe von 5 Mio. $", "hilfe:1"], ["Verkauft Finnland Holz", "holz"], ["Nehmt einen Kredit auf", "staat:auf:2"]]) soll(nm(t) === n, t + " gibt " + nm(t));
@@ -625,6 +651,18 @@ if (teil("44")) {   // Fassung 52: Ratschläge passen zur Kasse und zu den Fachl
 }
 if (teil("45")) {   // Fassung 53: Haushalte im Zielbereich, Finanzstrategie, Investitionen, Minister in drei Stufen, höchstens drei Empfehlungen
   const BAND = { krieg: [-20, 25], stark: [15, 25], mittel: [8, 15], schwach: [3, 8] }, zahl = {}; { const S = g.neuesSpiel("SWE"); for (const c of Object.keys(LAND)) if (S.n[c].lebt && !S.n[c].exil) { const K = g.haushaltsKlasse(S, c), k = K?.k || K, h = g.haushalt(S, c, 0), p = (h.ein - h.aus) / h.ein * 100; zahl[k] = (zahl[k] || 0) + 1; if (BAND[k]) soll(p > BAND[k][0] - 1.5 && p < BAND[k][1] + 1.5, `${c} (${k}) startet mit ${p.toFixed(1)} %`); } }
+  // Einmalige Baukosten dürfen auch in Quartalen und angebrochenen Monaten nur einmal anfallen.
+  for (const schritt of ["woche", "monat", "quartal"]) {
+    const S = g.neuesSpiel("USA", { schritt }), b = g.bauVorschlaege(S, 1)[0], q = g.gebTat(S, b.i, b.k, "bau").q;
+    if (schritt === "woche") {
+      for (let i = 0; i < 3; i++) g.wsSchritt(S, g.leer(), .25);
+      S.woche = 3;
+    }
+    const H = g.haushaltsPlan(S), rest = q.K - q.bez, vor = JSON.stringify(S.ws);
+    const kosten = g.finanzPrognose(S).slice(1).reduce((s, p) => s + (H.monat + H.bau) * H.t - p.saldo, 0);
+    soll(Math.abs(kosten - rest) < .001, `Bauprognose ${schritt}: ${kosten} statt ${rest}`);
+    soll(JSON.stringify(S.ws) === vor, "Prognose verändert die Aufträge");
+  }
   soll(Object.values(g.GEBGRUPPE).flat().sort().join() === [...g.BK].sort().join(), "Gebäudegruppen unvollständig: " + g.BK.filter(k => !Object.values(g.GEBGRUPPE).flat().includes(k)));
   for (const c of ["USA", "SWE", "NPL"]) { const S = g.neuesSpiel(c, { schritt: "monat" }); for (const k in g.FINST) { g.strategieSetz(S, k); soll(S.fin && g.haushalt(S, c, 0).ein > 0, `${c}: Strategie ${k} wirkt nicht`); } const P = g.finanzPrognose(S); soll(P.length >= 12 && P.every(x => Number.isFinite(x.gold)), `${c}: Prognose unvollständig`); const v = g.investition(S, LAND[c].haupt, "fabrik"); soll(v.K > 0 && v.ein > 0 && v.bip > v.ein && v.urteil && Number.isFinite(v.netto), `${c}: Investition ohne Wert`); }
   for (const c of ["SWE", "ITA"]) { const S = g.neuesSpiel(c, { schritt: "monat" }); for (const k of Object.keys(g.AUTOV)) g.autoSetz(S, k, "mod", "rat"); const vor = S.ws.length; const R = g.autoRat(S); soll(S.ws.length === vor, "Vorschlag ändert den Spielstand"); for (let i = 0; i < 2; i++) g.runde(S, [], 6, g.leer()); soll(!S.ws.some(q => q.c === c && q.am) && !S.autob?.length, c + ": Minister handeln trotz „nur Vorschläge“"); for (const k of Object.keys(g.AUTOV)) g.autoSetz(S, k, "mod", "auto"); let n = 0; for (let i = 0; i < 6; i++) { g.runde(S, [], 6, g.leer()); n += S.autob?.length || 0; } soll(n, c + ": Minister tun nichts"); soll(R.length, c + ": keine Vorschläge"); }
@@ -874,5 +912,12 @@ if (teil("66")) {   // Fassung 75: Handelsrat in einer Zeile, Rüstungswarnung n
   const last = () => g.aufgaben(S, [], null).some(x => /Rüstung bindet/.test(JSON.stringify(x))), w = S.w.SWE, gr = g.milGrenze(S, "SWE"); w.milk = 0;
   w.mq = gr + .02; soll(g.milAnteil(S, "SWE") < gr && !last(), "Warnung, obwohl die Rüstungslast schon sinkt"); w.mq = gr + .15; soll(last(), "Keine Warnung bei sehr hoher Last");
   w.mq = gr + .02; w.milk = 1e6; soll(last(), "Keine Warnung bei steigender Last");
+}
+if (teil("67")) {   // Fassung 76: Fachkräfte junger Staaten, Rat zu freien Ministerien
+  for (const c of ["IND", "AUT", "ISL", "LBY"]) { const S = g.neuesSpiel(c, { schritt: "woche" }), v = g.mangelVon(S, c, "fa"); g.runde(S, [], 6, g.leer()); const n = g.mangelVon(S, c, "fa"); soll(v < .15 && n < .15 && g.proKopf(S, c) > 10, `Fachkräfte ${c}: Mangel ${v} dann ${n}`); }
+  { const S = g.neuesSpiel("SWE", { schritt: "woche" }); g.runde(S, [], 6, g.leer()); g.proKopf(S, "IND"); soll(g.befreie(S, g.leer(), "IND") && g.mangelVon(S, "IND", "fa") < .15, "Im Spiel befreites Land ohne Fachkräfte"); }
+  { const S = g.neuesSpiel("IND", { schritt: "woche" }); for (let i = 0; i < 3; i++) g.runde(S, [], 6, g.leer()); const w = S.w.IND; for (const k in w.qual) w.qual[k] = 3.1; w.fach = 3.1; delete S.fachOk; const sw = S.w.SWE.fach, T = g.aufstufen(JSON.parse(JSON.stringify(S)), []) || S; soll(g.mangelVon(T, "IND", "fa") < .15, "Alter Stand nicht berichtigt"); soll(T.w.SWE.fach === sw, "Anderes Land verändert");
+    for (const k in T.w.IND.qual) T.w.IND.qual[k] = 3.1; g.aufstufen(T, []); soll(T.w.IND.qual.fa === 3.1, "Berichtigung kommt zweimal"); }
+  { const S = g.neuesSpiel("SWE", { schritt: "woche" }), t = "Besetzt alle freien Ministerien"; soll(!g.vorschlaege(S).includes(t), "Rat ohne freies Amt"); delete S.kab.wirtschaft; soll(g.vorschlaege(S).slice(0, 3).includes(t), "Freies Amt fehlt im Rat"); g.runde(S, g.deute(S, t).aktionen, 6, g.leer()); soll(S.kab.wirtschaft && !g.vorschlaege(S).includes(t), "Amt nicht besetzt"); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

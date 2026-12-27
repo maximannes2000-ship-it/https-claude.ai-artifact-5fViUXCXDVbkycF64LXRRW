@@ -149,7 +149,7 @@ function neuesSpiel(code, regeln = {}) {
   for (const c of ["SVK","EST","LVA","LTU","MNG"]) S.n[c].wieder = 1;
   S.kriege[paar("GER", "POL")] = 1; S.kriege[paar("SVK", "POL")] = 1; S.kriege[paar("CHN", "JPN")] = 1;
   const B = S.n[code].block; for (const c in LAND) if (c !== code) S.bez[c] = B && S.n[c].block === B ? 45 : krieg(S, code, c) ? -70 : 0;
-  besitzNeu(S); verlaufPlanen(S); politikStart(S); wirtschaftStart(S); kabinettStart(S); exStart(S); wuerfeln(S); regionenStart(S); provinzStart(S); weltStart(S); strategieStart(S); armStart(S); if (KOLONIE.includes(code) && !heute) freierStart(S); statistik(S); chronik(S, "Der Krieg in Europa beginnt. Ab hier schreibst du die Geschichte.", "welt"); return S;
+  besitzNeu(S); verlaufPlanen(S); politikStart(S); wirtschaftStart(S); kabinettStart(S); exStart(S); wuerfeln(S); regionenStart(S); provinzStart(S); weltStart(S); strategieStart(S); armStart(S); if (KOLONIE.includes(code) && !heute) freierStart(S); S.fachOk = 1; statistik(S); chronik(S, "Der Krieg in Europa beginnt. Ab hier schreibst du die Geschichte.", "welt"); return S;
 }
 // Beginn mit einem Land, das 1939 nicht unabhängig war: Es ist in dieser Partie von Anfang an frei
 function freierStart(S) {
@@ -892,6 +892,7 @@ const SCHANZGENUG = .7;                                           // so gut befe
 function vorschlaege(S) {                                         // machbar, nicht schon beschlossen und passend zur Kasse. Neben einem stärkeren Nachbarn rät niemand zum Auflösen
   const bedroht = () => Object.keys(LAND).some(c => c !== S.ich && S.n[c].lebt && !verb(S, S.ich, c) && S.n[c].heer > S.n[S.ich].heer * 1.2 && grenzt(S, S.ich, c)), spar = () => sparTipps(S).filter(x => !(/^Löst /.test(x.t) && (!kasseEng(S) || bedroht())) && !S.chronik.slice(-6).some(q => q.b?.includes(x.t))), L = vorschlaegeRoh(S).filter(x => !ueberfluessig(S, x) && !ratSperre(S, x)); if (S.ich && geldKnapp(S)) L.splice(1, 0, ...spar().filter(x => !L.includes(x.t)).slice(0, L.length < 3 ? 2 : 1).map(x => x.t));
   else if (S.ich && (geldNot(S) || L.length < 3 && S.w[S.ich].gold < haushalt(S, S.ich).ein * .5)) { const x = spar().find(x => !L.includes(x.t) && !/^Beendet /.test(x.t)); if (x) L.splice(2, 0, x.t); }   // im Krieg oder bei leerer Kasse nennt der Stab eine Quelle für das Geld, rüsten bleibt möglich
+  if (S.ich && !S.n[S.ich].exil && Object.keys(AMT).some(a => !S.kab?.[a]) && !lenkSperre(S, lenkA("kabfuell"))) L.splice(Math.min(1, L.length), 0, "Besetzt alle freien Ministerien");   // steht rot in der Aufgabenliste, also gehört es auch in den Rat
   if (!L.length) L.push(sparTipps(S)[0]?.t || "Hebt die Moral mit einer Rundfunkrede"); return L.slice(0, 5);   // nie ganz ohne Rat
 }
 // Angriffsziele, die ein Verband des Heeres auch wirklich erreicht. Orte, an denen der Angriff schon mehrmals scheiterte, bleiben weg
@@ -991,7 +992,7 @@ function schnellListe(S, c) {
 function fehlende(S) { for (const c in LAND) if (!S.n[c]) { S.n[c] = { lebt: false, heer: 0, bonus: 0, moral: LAND[c].moral, technik: 1, schanze: 0, flotte: 0, block: null, exil: false }; S.bez[c] = 0; (S.dipl ||= {})[c] = +Math.random().toFixed(3); } if (!S.pol) politikStart(S); else for (const c in LAND) S.pol[c] ??= politikNeu(S, c); }
 function aufDrei(S) { if (S.stand >= 3) return S; fehlende(S); for (const k of ["handel", "embargo", "bund"]) S[k] ||= {}; S.vorhaben ||= []; S.regeln = { ...REGELN }; S.vb = {}; S.vertrag = {}; S.spiel ||= Date.now().toString(36); verlaufPlanen(S); wirtschaftStart(S); S.stand = 3; return S; }
 function aufVier(S) {                                              // Politik, Projekte, Forschung, Diplomatie mit Gedächtnis
-  if (S.stand >= 4) { eigentum(S); fehlende(S); for (const c in LAND) if (S.w[c]) wirtschaftNeu(S, c); else landWirtschaft(S, c); return S; } eigentum(null); S.regeln = { ...REGELN, ...S.regeln }; const neu = neuVier(); for (const k in neu) S[k] ??= neu[k];
+  if (S.stand >= 4) { eigentum(S); fehlende(S); for (const c in LAND) if (S.w[c]) wirtschaftNeu(S, c); else landWirtschaft(S, c); fachNachholen(S); return S; } eigentum(null); S.regeln = { ...REGELN, ...S.regeln }; const neu = neuVier(); for (const k in neu) S[k] ??= neu[k];
   fehlende(S); for (const c in LAND) { const p = S.pol[c]; while (p.wahl != null && p.wahl <= mon(S)) p.wahl += 48; }
   for (const k of RK) S.preis[k] ??= 1; for (const c in LAND) if (S.w[c]) wirtschaftNeu(S, c); else landWirtschaft(S, c); if (S.w[S.ich].bip0) kabinettStart(S);
   const reif = mon(S) / 12; for (const c in S.w) for (const k of RI) S.w[c].t[k] = +(S.w[c].t[k] + reif * (MAECHTE.has(c) ? .85 : .45) * (k === "ato" ? .2 : 1)).toFixed(2); S.erst ??= {}; for (const M of MEILENSTEIN) for (const c of [S.ich, ...Object.keys(S.w).filter(c => c !== S.ich)]) { const w = S.w[c]; if (w && S.n[c].lebt && mon(S) >= M[3] && w.t[M[1]] >= M[2] && !w.ms.includes(M[0])) { w.ms.push(M[0]); M[6](S, c); S.erst[M[0]] ??= c; } }   // Forschung seit Spielbeginn
