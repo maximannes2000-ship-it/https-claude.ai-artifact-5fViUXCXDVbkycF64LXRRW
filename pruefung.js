@@ -834,9 +834,13 @@ if (teil("63")) {   // Fassung 72: Reparaturen in genannten Ländern, konkreter 
       const r = g.bauRat(T), h = g.haushaltsPlan(T);
       soll(r, "Finanzierbare Alternative fehlt");
       if (r) {
+        const a = { art: "bau", name: r.k, ziel: r.i, wert: 1 };
+        const rate = g.provRateNeu(T, a), text = g.provKostenText(T, a).lang;
         const q = g.gebTat(T, r.i, r.k, "bau").q;
+        soll(Math.abs(rate - g.wsRate(T, q)) < .001, "Monatsrate weicht vom Bauauftrag ab");
         let wochen = 0;
         while (T.ws.includes(q) && wochen < 20) { g.wsSchritt(T, g.leer(), .25); wochen++; }
+        soll(text.includes(`Dauer ${wochen} Runden`), "Falsche Bauzeit bei Zivilvorrang");
         soll(!T.ws.includes(q) && q.bez <= 160 * .8 + h.monat * wochen / 4, "Baurat verbraucht die Reserve vor Bauende");
       }
     } finally { Math.random = zufall; }
