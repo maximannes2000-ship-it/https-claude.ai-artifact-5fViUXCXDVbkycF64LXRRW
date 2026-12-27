@@ -342,3 +342,8 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - regeln.js `kriegsFolge` und `folgeSatz`: Länder, die nach einer Kriegserklärung gegen den Spieler eintreten (dieselben Bedingungen wie `erklaere` und `vertragKrieg`). Zu sehen beim Ziel auf der Karte und in der Aktionsliste.
 - `chance` rechnet für den Spieler schon vor der Kriegserklärung mit diesen Verbündeten und mit `fronten(S, c, dazu)`. Vorher fiel die Aussicht mit der Erklärung, zum Beispiel am Elsass von 44 auf 29 %.
 - `sturAngriff` zählt auch als Text befohlene Angriffe. Prüfung Teil 55.
+
+## Fassung 64 (2026-12-27, 11-Uhr-Lauf)
+- index.html und oberflaeche.js: Kopfzeile, Rohstoffleiste und Fensterreiter passen bei 900, 1024 und 1280 Pixel Breite. Vorher war die Rundenzahl abgeschnitten, und am Tablet lagen die Werte übereinander. Das lange Datum steht erst ab 1100 Pixel.
+- leiste.js `abseits(S, c)`: Verbände ohne Auftrag, die mehr als eine Provinz hinter einer Landfront stehen. Die Aufgabenliste meldet nur noch diese, denn alle anderen kämpfen ohnehin mit. Ohne Landfront erscheint nichts.
+- truppen.js `truppeZahl`: Einzahl bei einer Einheit. Prüfung Teil 56.
