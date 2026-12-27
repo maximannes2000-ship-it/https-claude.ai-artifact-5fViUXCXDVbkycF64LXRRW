@@ -1,0 +1,124 @@
+// Steuerung: Daueraufträge an Minister, Bereiche an Minister abgeben, Warnungen mit Sprung zur Handlung, Vorspulen bis zum nächsten wichtigen Ereignis.
+// Zustand: S.auf (Aufträge), S.deleg (abgegebene Bereiche und Budgetgrenze), S.schnell (Schnellmodus an oder aus)
+const AUFMAX = 12;
+// f: Felder im Formular, amt: zuständiges Ministerium, wert: Vorgabe, tu: läuft jeden Monat und meldet { ok, t }
+const AUFTRAG = {
+  reserve: { n: "Vorrat halten", amt: "wirtschaft", ware: 1, einheit: "Monate Vorrat", werte: [3, 6, 9, 12, 18, 24], wert: 6, s: x => `${ROH[x.k][0]}: Vorrat für mindestens ${x.wert} Monate halten`,
+    tu(S, x) { const A = (S.hauto ??= {})[x.k] ??= {}; A.min = x.wert; A.decke = true; const B = warenBilanz(S, x.k); if (B.b < 1e-9) return { ok: 1, t: "Kein Verbrauch" }; const m = B.lager / B.b, vor = x.alt ?? m; x.alt = +m.toFixed(3); if (m >= x.wert * .9) return { ok: 1, t: `Vorrat für ${monZahl(m)}` }; const auf = m > vor + .02; return { ok: auf, t: `Vorrat erst für ${monZahl(m)}${auf ? ", er wächst" : ", es gibt nicht genug zu kaufen"}` }; },
+    weg(S, x) { const A = S.hauto?.[x.k]; if (A) { delete A.min; delete A.decke; if (!Object.keys(A).length) delete S.hauto[x.k]; } } },
+  ueberschuss: { n: "Überschuss verkaufen", amt: "wirtschaft", ware: 1, einheit: "% des Weltpreises von 1939 als Mindestpreis", werte: [70, 80, 90, 100, 110, 125, 150], wert: 90, s: x => `${ROH[x.k][0]}: Überschuss ab ${x.wert} % des Preises von 1939 verkaufen`,
+    tu(S, x) { const A = (S.hauto ??= {})[x.k] ??= {}; A.minp = x.wert; const B = warenBilanz(S, x.k), p = S.preis[x.k] * 100, ex = S.w[S.ich].exp[x.k] || 0; if (B.ueber <= B.b * .02) return { ok: 1, t: "Gerade kein Überschuss" }; return p < x.wert ? { ok: 1, t: `Der Preis liegt bei ${Math.round(p)} %, der Minister wartet` } : { ok: 1, t: `Zuletzt ${mengeText(x.k, ex)} verkauft` }; },
+    weg(S, x) { const A = S.hauto?.[x.k]; if (A) { delete A.minp; if (!Object.keys(A).length) delete S.hauto[x.k]; } } },
+  schulden: { n: "Schulden begrenzen", amt: "finanz", einheit: "% der Wirtschaftsleistung", werte: [30, 40, 50, 60, 80, 100, 120], wert: 60, s: x => `Staatsschulden unter ${x.wert} % der Wirtschaftsleistung halten`,
+    tu(S, x, dt, e) {
+      const w = S.w[S.ich], z = kennzahlen(S, S.ich), h = haushalt(S, S.ich), q = z.quote, vor = x.alt ?? q; x.alt = +q.toFixed(3); if (q <= x.wert) { if (x.plus > 0 && q < x.wert * .85) { const d = Math.min(x.plus, .15 * dt); w.steuer.ein = +(w.steuer.ein - d).toFixed(3); x.plus = +(x.plus - d).toFixed(3); } return { ok: 1, t: `Quote ${Math.round(q)} %` }; }
+      const frei = Math.max(0, w.gold - h.aus * 3), t = Math.min(frei * .3 * e * dt, (q - x.wert) / 100 * z.bip, w.schuld); if (t > 0) { w.gold = runde4(w.gold - t); w.schuld = runde4(w.schuld - t); }
+      let steuer = 0; if (h.saldo < z.bip * .001 && (x.plus || 0) < 5) { steuer = +(.25 * e * dt).toFixed(3); w.steuer.ein = +(w.steuer.ein + steuer).toFixed(3); x.plus = +((x.plus || 0) + steuer).toFixed(3); S.n[S.ich].moral = klemm(S.n[S.ich].moral - steuer * .45, 5, 100); }
+      return { ok: q < vor - .02 || t > 0 && h.saldo >= 0, t: `Quote ${Math.round(q)} %${t > .005 ? `, ${fmtGeld(t)} getilgt` : ""}${steuer ? ", Einkommensteuer leicht erhöht" : ""}` };
+    } },
+  forschung: { n: "Forschung finanzieren", amt: "forschung", einheit: "% der Wirtschaftsleistung im Jahr", werte: [.5, 1, 1.5, 2, 3, 4], wert: 3, s: x => `Jedes Jahr ${String(x.wert).replace(".", ",")} % der Wirtschaftsleistung in Forschung stecken`,
+    tu(S, x, dt, e) { const w = S.w[S.ich], z = kennzahlen(S, S.ich); if (z.quote > 180 && w.fb < x.wert) return { ok: 0, t: `Bei ${Math.round(w.fb * 10) / 10} % Schluss, die Schulden sind zu hoch` }; const d = x.wert - w.fb; if (Math.abs(d) > .005) w.fb = +klemm(w.fb + klemm(d, -.3 * e * dt, .3 * e * dt), 0, 4).toFixed(3); return { ok: 1, t: `Jetzt ${w.fb.toFixed(1).replace(".", ",")} %, ${fmtGeld(w.fb / 1200 * z.bip)} im Monat` }; } },
+  experten: { n: "Fachleute anwerben", amt: "kanzlei", geld: "Höchstes Gehalt im Jahr", gelder: [[20, "20.000 $"], [40, "40.000 $"], [80, "80.000 $"], [0, "ohne Grenze"]], einheit: "Fachkompetenz oder mehr", werte: [60, 75, 90], wert: 90, s: x => `Fachleute ab Kompetenz ${x.wert} anwerben${x.geld ? `, höchstens ${(x.geld * 1000).toLocaleString("de-DE")} $ im Jahr` : ""}`,
+    tu(S, x, dt) {
+      if (S.ex.mein.length >= EXMAX) return { ok: 1, t: "Alle Stellen sind besetzt" }; const m = mon(S); if (x.warte > m) return { ok: 1, t: x.st || "Der Markt wird beobachtet" }; x.warte = m + 2; S.ex.suche = Math.max(S.ex.suche || 0, m + 3);
+      const K = S.ex.markt.filter(k => k.komp >= x.wert && (!x.geld || k.gehalt <= x.geld) && !(k.nein > m)).map(k => ({ k, p: wechselP(S, k, 1) })).filter(y => y.p > .12).sort((a, b) => b.p * b.k.komp - a.p * a.k.komp)[0]; if (!K) return { ok: 1, t: "Gerade niemand Passendes auf dem Markt" };
+      const fee = exFee(S, K.k, 1); if (fee > finanzrahmen(S).frei * .3) return { ok: 0, t: "Für Handgelder fehlt das Geld" }; const r = wirbAn(S, K.k.name, 1); if (r.ok) S.w[S.ich].sonder = runde4(S.w[S.ich].sonder + fee); return { ok: 1, t: r.t.replace(/\. Unter .*$/, ""), melde: r.ok };
+    } },
+  posten: { n: "Ämter nachbesetzen", amt: "kanzlei", einheit: "Können oder mehr", werte: [0, 40, 55, 70], wert: 40, s: x => `Unbesetzte Ministerien selbst nachbesetzen${x.wert ? `, Können mindestens ${x.wert}` : ""}`,
+    tu(S, x) { const o = []; for (const a in AMT) if (amtFrei(S, a)) { const L = bewerber(S, a), i = L.map((k, i) => [k.komp + k.loy * .3 + k.integ * .2, i, k]).filter(y => y[2].komp >= x.wert).sort((p, q) => q[0] - p[0])[0]; if (i) { ernenne(S, a, i[1]); o.push(`${i[2].name} übernimmt ${amtDas(a)}`); } } const leer_ = Object.keys(AMT).filter(a => amtFrei(S, a)).length; return leer_ ? { ok: 0, t: "Unter den Bewerbern ist niemand gut genug" } : { ok: 1, t: o.join(". ") || "Alle Ämter sind besetzt", melde: o.length }; } },
+  modern: { n: "Bauten und Straßen erneuern", amt: "infra", einheit: "Mio. $ im Monat höchstens", werte: [.2, .5, 1, 2, 5, 10, 25, 50, 100], wert: 2, s: x => `Veraltete Bauten und Straßen erneuern, höchstens ${String(x.wert).replace(".", ",")} Mio. $ im Monat`,
+    tu(S, x, dt, e) {
+      const w = S.w[S.ich]; x.topf = +Math.min(x.wert * 24, (x.topf || 0) + x.wert * dt).toFixed(3); const b = werke(S, S.ich).filter(b => b.z < 70).sort((p, q) => p.z - q.z)[0];
+      if (b) { const k = modernKosten(b); if (k <= x.topf) { x.topf = +(x.topf - k).toFixed(3); w.sonder = runde4(w.sonder + k); modernisiere(S, S.ich, b); return { ok: 1, t: `${b.name} modernisiert für ${fmtGeld(k)}`, melde: 1 }; } return { ok: b.z > 40, t: `Spart für ${b.name}, ${fmtGeld(x.topf)} von ${fmtGeld(k)}` }; }
+      const voll = kosten(S, { art: "instand" }) || 1; if (w.infra < 75 && x.topf > 0) { const g = Math.min(x.topf, voll / Math.min(1, takt(S)) * dt), d = 1.1 * g / Math.max(.01, voll / Math.min(1, takt(S))) * e; x.topf = +(x.topf - g).toFixed(3); w.sonder = runde4(w.sonder + g); w.infra = Math.min(100, +(w.infra + d).toFixed(3)); return { ok: 1, t: `Straßen und Schienen: Infrastruktur ${Math.round(w.infra)} von 100` }; } return { ok: 1, t: "Alles in gutem Zustand" };
+    } },
+};
+const RUNDENZAHL = S => Math.floor(S.regeln.schritt === "woche" ? mon(S) * 4 + S.woche : mon(S) / takt(S)) + 1;
+// Zehn Kennzahlen, die immer zu sehen sind. gut: +1 heißt, mehr ist besser
+function kopfzahlen(S) {
+  const w = S.w[S.ich], z = kennzahlen(S, S.ich), h = haushalt(S, S.ich), p = S.pol[S.ich], knapp = S.n[S.ich].exil ? [] : gehandelt(S).filter(k => ROH[k][4] >= .02 && ((w.deck[k] ?? 1) < .97 || (B => B.b > 1e-9 && B.netto < 0 && B.reicht < 3 && !((w.imp[k] || 0) / Math.min(1, takt(S)) >= -B.netto * .9))(warenBilanz(S, k))));
+  return { runde: S.rn ??= RUNDENZAHL(S), gold: w.gold, saldo: haushaltsPlan(S).monat, wachs: w.wachstum || 0, pop: z.pop, zufr: p.zufr, stab: p.stab, kmoral: S.kmoral ?? 62, knapp };
+}
+const kurzGeld = x => { const a = Math.abs(x), v = x < 0 ? "−" : "", f = (y, n) => y.toFixed(n).replace(".", ","); return a >= 995 ? `${v}${f(a / 1e3, a >= 99500 ? 0 : 1)} Mrd` : a >= 10 ? `${v}${Math.round(a)} Mio` : a >= .1 ? `${v}${f(a, 1)} Mio` : a > .0005 ? `${v}${Math.round(a * 1e3)} Tsd` : "0"; };
+const monZahl = m => m < 1.5 ? "einen Monat" : `${m < 10 ? String(Math.round(m * 10) / 10).replace(".", ",") : Math.round(m)} Monate`;
+const steuerungStart = S => { S.auf ??= []; S.deleg ??= { kats: [], budget: 50 }; S.schnell ??= { an: false }; S.rn ??= RUNDENZAHL(S); };
+const aufSchluessel = x => x.typ + (AUFTRAG[x.typ].ware ? ":" + x.k : "");
+function auftragGeben(S, typ, { k = "", wert, geld = 0 } = {}) {      // gleicher Auftrag für dieselbe Ware wird geändert, nicht verdoppelt
+  steuerungStart(S); const T = AUFTRAG[typ]; if (!T || T.ware && !ROH[k]) return "Wähl zuerst eine Ware."; const neu = { typ, ...(T.ware ? { k } : {}), wert: +wert || T.wert, ...(T.geld ? { geld: +geld || 0 } : {}) }, i = S.auf.findIndex(x => aufSchluessel(x) === aufSchluessel(neu));
+  if (i >= 0) { Object.assign(S.auf[i], neu); delete S.auf[i].alt; S.auf[i].f = 0; return `Geändert: ${T.s(neu)}.`; } if (S.auf.length >= AUFMAX) return `Mehr als ${AUFMAX} Daueraufträge schaffen die Ministerien nicht.`;
+  S.auf.push({ id: S.pnr = (S.pnr || 0) + 1, seit: mon(S), f: 0, ...neu }); return `${S.kab[T.amt]?.name || "Das unbesetzte Ministerium"} übernimmt: ${T.s(neu)}.`;
+}
+function auftragWeg(S, id) { const x = (S.auf || []).find(y => y.id === id); if (!x) return ""; AUFTRAG[x.typ].weg?.(S, x); S.auf = S.auf.filter(y => y !== x); return `Beendet: ${AUFTRAG[x.typ].s(x)}.`; }
+// Rückmeldung nur, wenn eine Vorgabe länger nicht zu halten ist oder etwas Wichtiges geschah
+function auftragMonat(S, L, dt) {
+  steuerungStart(S); const m = mon(S); if (S.n[S.ich].exil || !S.n[S.ich].lebt) return;
+  for (const x of S.auf) {
+    const T = AUFTRAG[x.typ], k = S.kab[T.amt]; if (x.pause) { x.st = "Pausiert"; continue; }
+    const r = k || x.typ === "posten" ? T.tu(S, x, dt, k ? klemm(koennen(k, T.amt) / 65, .4, 1.3) : .4) : { ok: 0, t: `Das Ministerium für ${AMT[T.amt]} ist unbesetzt` }; x.st = r.t; x.gut = r.ok ? 1 : 0; x.f = r.ok ? 0 : +((x.f || 0) + dt).toFixed(2);
+    if (r.melde) melde(S, L, `${k ? k.name : "Staatskanzlei"}: ${r.t}.`, 1, "land", S.ich); if (x.f >= 3 && m - (x.w ?? -99) >= 12) { x.w = m; melde(S, L, `Dauerauftrag in Gefahr: ${T.s(x)}. ${r.t}.`, 2, "land", S.ich); }
+  }
+}
+// Sätze wie „Haltet die Erdölreserven bei mindestens sechs Monaten“
+const ZAHLWORT = { ein: 1, zwei: 2, drei: 3, vier: 4, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwoelf: 12 };
+function auftragAus(S, text) {
+  const t = platt(text), z = /(\d+(?:[.,]\d+)?)/.exec(text), wort = Object.keys(ZAHLWORT).find(w => new RegExp(` ${w}(e|en|em)? (monat|prozent|jahr)`).test(t)), v = z ? +z[1].replace(",", ".") : wort ? ZAHLWORT[wort] : 0, k = rohAus(t)[0], dauer = / dauerhaft| immer | stets| staendig| regelmaessig| jaehrlich| jedes jahr| jeden monat| dauerauftrag/.test(t); if (/\?\s*$/.test(text) || istVerbrechen(text)) return null;
+  if (k && /reserve|vorrat|vorraet/.test(t) && / halt| mindestens| sicher/.test(t) && v && /monat/.test(t)) return { typ: "reserve", k, wert: klemm(Math.round(v), 1, 24) };
+  if (k && /verkauf/.test(t) && /ueberschu/.test(t) && (dauer || /mindestpreis|ab .*%|prozent/.test(t))) return { typ: "ueberschuss", k, wert: v >= 30 && v <= 300 ? v : 90 };
+  if (/schulden|verschuldung|schuldenquote/.test(t) && / unter | hoechstens | maximal /.test(t) && v >= 5) return { typ: "schulden", wert: klemm(v, 5, 200) };
+  if (/forschung/.test(t) && /(%|prozent)/.test(text.toLowerCase()) && (dauer || /bip|wirtschaftsleistung/.test(t)) && v > 0 && v <= 10) return { typ: "forschung", wert: Math.min(4, v) };
+  if (/experte|fachleute|spitzenforsch|fachkraeft/.test(t) && dauer && /such|anwerb|werb|hol/.test(t)) return { typ: "experten", wert: /spitze/.test(t) ? 90 : 75, geld: 0 };
+  if (/ministeri|aemter|minister /.test(t) && /nachbesetz|neu besetz|unbesetzt/.test(t) && (dauer || /automatisch|selbst/.test(t))) return { typ: "posten", wert: 40 };
+  if (/moderni|erneuer|instand/.test(t) && (dauer || /budget/.test(t)) && /infrastruktur|bauten|strasse|schiene|veraltet/.test(t)) return { typ: "modern", wert: v || AUFTRAG.modern.wert }; return null;
+}
+
+// --- Bereiche abgeben: Der Minister nutzt freie Aktionen für seinen besten Vorschlag ---
+const HEIKEL = new Set(["krieg", "angriff", "embargo", "sabotage", "austritt", "ausschluss", "rueckgabe", "gebiet", "neuwahlen", "autonomie", "gegenschlag", "org"]);
+const widerspruch = (S, a) => a.art === "forschungsbudget" && S.auf.some(x => x.typ === "forschung") || a.art === "steuern" && (x => x && mon(S) - x.m < 12 && Math.sign(x.w) !== Math.sign(a.wert))(S.deleg.st?.[a.name]) || a.art === "steuern" && a.wert < 0 && S.auf.some(x => x.typ === "schulden" && !x.gut);   // Minister drehen nicht hin und her und arbeiten nicht gegen deine Daueraufträge
+function merkeDeleg(S, D) { for (const { a } of D) if (a.art === "steuern") (S.deleg.st ??= {})[a.name] = { m: mon(S), w: a.wert }; }
+function delegiert(S, plan = []) {                                  // Zeilen, die die Minister in dieser Runde ergänzen
+  steuerungStart(S); const D = S.deleg, o = []; if (!D.kats.length || S.n[S.ich].exil) return o; const da = plan.flatMap(x => { const d = deute(S, x); return d.unklar ? [] : d.aktionen; }), rahmen = Math.min(finanzrahmen(S).frei, geldNot(S) ? 0 : autoFrei(S) * takt(S) + Math.max(0, S.w[S.ich].gold - 6 * haushalt(S, S.ich).aus) * .1), verplant = pruefeListe(S, da).filter(x => x.ok).reduce((s, x) => s + (x.k || 0), 0); let rest = Math.min(rahmen * D.budget / 100, rahmen - verplant);
+  for (const kat of D.kats) {
+    if (!KAT[kat] || !S.kab[KATAMT[kat]]) continue; const B = beratung(S, kat), V = [B.empf, ...B.V].filter((v, i, a) => v && a.indexOf(v) === i);
+    for (const v of V) { if (!verteile(S, [...da, ...o.map(x => x.a)]).frei(kat)) break; if (HEIKEL.has(v.a.art) || widerspruch(S, v.a) || o.some(x => schluessel(S, x.a) === schluessel(S, v.a)) || da.some(a => schluessel(S, a) === schluessel(S, v.a)) || erledigt(S, v.a)) continue; const P = pruefeListe(S, [v.a])[0], k = P?.k || 0; if (v.a.art === "projekt" && projekte(S).filter(q => !q.pause).length >= (projekte(S).some(q => q.grund) ? 2 : 4)) continue; if (!P?.ok || k > rest || prognose(S, kat, v).n === "fraglich") continue; const d = deute(S, v.t); if (d.unklar || d.aktionen.length !== 1) continue; rest -= k; o.push({ t: v.t, a: v.a, kat, k, wer: v.wer }); }
+  }
+  return o;
+}
+
+// --- Warnungen: das Wichtigste zuerst, jede mit einem Ziel zum Antippen ---
+function warnungen(S, max = 5, einzeln = false) {
+  steuerungStart(S); const o = [], ich = S.ich, w = S.w[ich], p = S.pol[ich], m = mon(S), z = kennzahlen(S, ich), add = (g, id, t, knopf, zu) => o.push({ g, id, t, knopf, zu }); if (!S.n[ich].lebt) return o;
+  for (const k of gehandelt(S)) { const B = warenBilanz(S, k); if (B.b < 1e-9 || ROH[k][4] < .02) continue; const deck = w.deck[k] ?? 1, r = B.reicht, name = ROH[k][0]; if (deck < .97) add(70 + ROH[k][4] * 60 + (1 - deck) * 40, "roh:" + k, `${name} ist knapp, nur ${Math.round(deck * 100)} % des Bedarfs sind gedeckt.`, "Einkaufen", { seite: "markt", k }); else if (B.netto < 0 && r < 4 && !((w.imp[k] || 0) / Math.min(1, takt(S)) >= -B.netto * .9)) add(45 + ROH[k][4] * 60 + (4 - r) * 5, "roh:" + k, `${name}: Der Vorrat reicht noch ${reichtText(r)}.`, "Einkaufen", { seite: "markt", k }); }
+  for (const l of S.liefer) if ((l.an === ich || l.von === ich) && !l.einmal && !l.gek && l.bis - m <= 2 && l.bis >= m && !l.auto) add(48 + (ROH[l.k][4] || 0) * 40, "vertrag:" + l.id, `Der Vertrag über ${ROH[l.k][0]} mit ${dativ(l.an === ich ? l.von : l.an)} endet im ${monatName(l.bis)}.`, "Vertrag öffnen", { seite: "markt", vertrag: l.id });
+  { const G = {}; for (const q of projekte(S)) if (q.grund && !q.pause) (G[q.grund.replace(/\.$/, "")] ??= []).push(q.name); for (const g in G) add(44 + G[g].length, "proj:" + g, G[g].length > 1 ? `${G[g].length} Projekte verzögern sich. ${g}.` : `${G[g][0]} verzögert sich. ${g}.`, /Ingenieur|Facharbeiter|Fachkr/.test(g) ? "Fachleute öffnen" : "Projekte öffnen", { seite: /Ingenieur|Facharbeiter|Fachkr/.test(g) ? "experten" : "projekte" }); } for (const b of werke(S, ich)) if (b.z < 45) add(42 + (45 - b.z) * .4, "bau:" + b.name, `${b.name} ist ${zustandName(b.z)} und leistet deutlich weniger.`, "Modernisieren", { seite: "projekte" });
+  const leer_ = Object.keys(AMT).filter(a => !S.kab[a]); if (leer_.length) add(62, "amt:" + leer_.join(), leer_.length > 1 ? `${leer_.length} Ministerien sind unbesetzt.` : `${gross(amtDas(leer_[0]))} ist unbesetzt.`, "Kabinett öffnen", { seite: "kabinett" }); const un = Object.keys(S.kab).filter(a => S.kab[a].bel < 25).sort((a, b) => S.kab[a].bel - S.kab[b].bel)[0]; if (un) add(38, "bel:" + un, `${S.kab[un].name}, zuständig für ${AMT[un]}, ist sehr unbeliebt.`, "Kabinett öffnen", { seite: "kabinett" });
+  if (S.mk) { if (!techZiele(S, ich).length && techRat(S).length) add(36, "fziel", "Kein Forschungsprojekt läuft. Ohne Projekt kommt neue Technik nur langsam ins Land.", "Forschungsbaum öffnen", { seite: "baum" }); if (S.ep[ich] >= 60) add(26, "ep", `Du hast ${Math.floor(S.ep[ich])} Einflusspunkte übrig.`, "Einfluss nutzen", { seite: "einfluss" }); for (const k in SIEGWEG) if (S.wegm[k] > 0 && !S.wegda[k]) add(57, "weg:" + k, `${SIEGWEG[k].n}: Alles erfüllt, noch ${Math.ceil(WEGMONATE - S.wegm[k])} Monate halten.`, "Siegwege öffnen", { seite: "wege" }); }
+  { const q = w.mq || 0, g = milGrenze(S, ich); if (q > g) add(q > g + .1 ? 61 : 40, "ruestlast", `Die Rüstung bindet ${Math.round(q * 100)} % der Wirtschaft, tragbar sind etwa ${Math.round(g * 100)} %.`, "Staat und Betriebe", { seite: "betriebe" }); if (w.inv < 30) add(36, "inv", "Private Betriebe investieren kaum noch.", "Gründe ansehen", { seite: "betriebe" }); if (S.fz?.[ich] && techZiele(S, ich).length < forschPlaetze(S, ich)) add(22, "fplatz", "Deine Forscher haben Platz für ein weiteres Projekt.", "Forschung öffnen", { seite: "forschung" }); }
+  if (S.kmoral < 35) add(52, "kmoral", "Die Moral im Kabinett ist niedrig. Rücktritte drohen.", "Kabinett öffnen", { seite: "kabinett" }); if (p.streik > 0) add(66, "streik", "Es wird gestreikt, die Fabriken stehen teilweise still.", "Gruppen ansehen", { seite: "innen" }); else if (p.zufr < 35) add(58, "zufr", "Die Menschen sind sehr unzufrieden.", "Gruppen ansehen", { seite: "innen" });
+  if (p.stab < 38) add(74, "stab", "Die Regierung wackelt, ein Umsturz ist möglich.", "Innenpolitik öffnen", { seite: "innen" }); if (p.wahl != null && p.wahl - m <= 3 && p.wahl >= m) add(p.bel > 52 ? 30 : 56, "wahl:" + p.wahl, `Wahl im ${monatName(p.wahl)}. ${p.bel > 52 ? "Deine Regierung liegt vorn" : "Es droht ein Regierungswechsel"}.`, "Innenpolitik öffnen", { seite: "innen" });
+  if (z.quote > 140) add(50 + Math.min(20, (z.quote - 140) * .3), "schuld", `Die Schulden liegen bei ${Math.round(z.quote)} % der Wirtschaftsleistung. Eine Finanzkrise droht.`, "Finanzen öffnen", { profil: 1 }); if (w.infl > 12) add(46, "infl", `Die Preise steigen um ${Math.round(w.infl)} % im Jahr.`, "Finanzen öffnen", { profil: 1 });
+  const wichtig = S.angebote.filter(a => a.art !== "deal"), deals = S.angebote.length - wichtig.length; if (wichtig.length) add(80, "ang:" + wichtig.map(a => a.id).join(), wichtig.length > 1 ? `${wichtig.length} Forderungen oder Angebote warten auf deine Antwort.` : wichtig[0].t, "Antworten", { dipl: 1 }); if (S.anfragen.length) add(60, "anf:" + S.anfragen.map(a => a.c).join(), `${gross(LAND[S.anfragen[0].c].nom)}${S.anfragen.length > 1 ? ` und ${S.anfragen.length - 1} weitere` : ""} ${S.anfragen.length > 1 || mz(S.anfragen[0].c) ? "möchten" : "möchte"} deinem Bündnis beitreten.`, "Antworten", { dipl: 1 }); if (deals) add(28, "deal", deals > 1 ? `${deals} Handelsangebote warten.` : "Ein Handelsangebot wartet.", "Angebote ansehen", { dipl: 1 });
+  for (const f of feinde(S, ich)) { const n = S.n[f]; if (!n.exil && grenzt(S, ich, f) && macht(S, f) > macht(S, ich) * 1.5) add(76, "krieg:" + f, `${gross(LAND[f].nom)} ${mz(f) ? "sind" : "ist"} an deiner Grenze deutlich stärker.`, "Verhandeln", { verh: f }); } const ge = Object.keys(LAND).filter(c => c !== ich && S.n[c].lebt && !S.n[c].exil && !krieg(S, ich, c) && !napGilt(S, c) && S.bez[c] < -15 && drangVon(S, c) > 1.4 && macht(S, c) > macht(S, ich) * .7)[0]; if (ge) add(54, "gefahr:" + ge, `${gross(LAND[ge].nom)} ${mz(ge) ? "misstrauen" : "misstraut"} dir und ist angriffslustig.`, "Verhandeln", { verh: ge });
+  for (const k in S.au || {}) if (S.b[k] === ich && S.au[k] >= 60 && !S.rx?.[k]?.auto && !wichtig.some(a => a.i === +k)) add(44 + (S.au[k] - 60) * .5, "reg:" + k, `${gross(inReg(+k))} wächst der Wunsch nach Eigenständigkeit.`, "Region öffnen", { region: +k });
+  for (const o of orgsVon(S, ich)) for (const a of o.antr) if (a.du == null) add(43, "antr:" + o.id + ":" + a.id, `„${o.name}“ stimmt ab: ${antragName(o, a)}.`, "Abstimmen", { seite: "orgs" }); for (const e of S.orgein || []) { const o = findeOrg(S, e.id); if (o) add(47, "orgein:" + o.id, `Du bist eingeladen, „${o.name}“ beizutreten.`, "Ansehen", { seite: "orgs" }); } { const j = S.jahre?.[S.jahre.length - 1]; if (j && m - j.m < 2) add(41, "jahr:" + j.j, `Die Jahresbilanz ${j.j} liegt vor.`, "Lesen", { seite: "bilanz" }); }
+  militaerWarnung(S, add); nzWarnung(S, add);
+  const sp = (S.ex?.markt || []).filter(k => k.komp >= 90 && !(k.nein > m)).map(k => ({ k, p: wechselP(S, k, 1) })).filter(x => x.p > .35).sort((a, b) => b.p - a.p)[0]; if (sp && S.ex.mein.length < EXMAX) add(34, "ex:" + sp.k.name, `${sp.k.name}, ${stufe(sp.k)} für ${FG[sp.k.fach].n}, ist wechselbereit.`, "Fachleute öffnen", { seite: "experten" }); for (const k of S.ex?.mein || []) if (k.bis - m <= 2) add(36, "exv:" + k.id, `Der Vertrag von ${k.name} läuft aus.`, "Fachleute öffnen", { seite: "experten" });
+  for (const x of S.auf) if (x.f >= 3) add(40, "auf:" + x.id, `Dauerauftrag in Gefahr: ${AUFTRAG[x.typ].s(x)}.`, "Auftrag ändern", { seite: "auftraege" });
+  for (const x of o) if (x.id.startsWith("roh:")) x.knapp = (w.deck[x.zu.k] ?? 1) < .97;
+  if (!einzeln) { const R = o.filter(x => x.id.startsWith("roh:")); if (R.length > 2) {   // viele knappe Rohstoffe sind eine Meldung mit einer Lösung
+    const knapp = R.filter(x => x.knapp), rest = R.length - knapp.length, am = Math.min(...R.map(x => warenBilanz(S, x.zu.k).reicht)), n = knapp.map(x => ROH[x.zu.k][0]), t = "Deckt alle Fehlmengen";
+    for (const x of R) o.splice(o.indexOf(x), 1); const kann = !lenkSperre(S, lenkA("decke"));
+    o.push({ g: Math.max(...R.map(x => x.g)), id: "roh:viele", t: `${knapp.length ? `${n.length > 3 ? `${n.length} Rohstoffe` : aufz(n)} ${n.length > 1 ? "sind" : "ist"} knapp. ` : ""}${!rest ? "" : knapp.length ? (rest > 1 ? `${rest} weitere Rohstoffe reichen nicht mehr lange.` : "Ein weiterer Rohstoff reicht nicht mehr lange.") : `Bei ${rest} Rohstoffen gehen die Vorräte zur Neige. Der knappste reicht noch ${reichtText(am)}.`}`.trim(), knopf: kann ? "Alle Fehlmengen decken" : "Handel öffnen", zu: kann ? { plan: t } : { seite: "markt" } }); } }
+  return o.sort((a, b) => b.g - a.g).slice(0, max);
+}
+
+// --- Vorspulen ---
+const HALT_NEIN = /^Deine Forscher erreichen|verschwindet von der Karte|kapituliert|fliehen vor den Kämpfen|^Skandal|^Missernte|^Wissenschaftlicher Durchbruch|gilt jetzt als/;
+function haltGrund(S, L, vor) {
+  const ich = S.ich; if (S.ende && S.ende !== "weiter") return S.ende === "sieg" ? "Du hast gewonnen." : "Deine Führung ist am Ende."; const r = L.wechsel.find(x => x.alt === ich || x.neu === ich); if (r) return r.neu === ich ? `${regName(r.i)} gehört jetzt zu dir.` : `Du hast ${regName(r.i)} verloren.`;
+  const f = feinde(S, ich).find(c => !vor.feinde.includes(c)); if (f) return `Du bist jetzt im Krieg mit ${dativ(f)}.`; const fr = vor.feinde.find(c => S.n[c].lebt && !krieg(S, ich, c)); if (fr) return `Der Krieg mit ${dativ(fr)} ist vorbei.`; if (S.pol[ich].name !== vor.chef) return `${S.pol[ich].name} führt jetzt die Regierung.`;
+  const g = L.meldungen.find(x => x.w >= 3 && (!HALT_NEIN.test(x.t) || nachbarn(S).some(c => x.t.startsWith(`${gross(LAND[c].nom)} kapituliert`)))); if (g) return g.t; const n = warnungen(S, 40, true).find(x => x.g >= 48 && !vor.ids.has(x.id)); return n ? n.t : "";
+}
+const vorHalt = S => ({ feinde: feinde(S, S.ich), chef: S.pol[S.ich].name, ids: new Set(warnungen(S, 40, true).map(x => x.id)) });
+function spuleEine(S) {                                             // eine Runde ohne neue eigene Befehle, die Minister nutzen abgegebene Bereiche
+  const vor = vorHalt(S), D = delegiert(S), L = leer(); merkeDeleg(S, D); const R = runde(S, D.map(x => x.a), 6, L); return { L, R, D, grund: haltGrund(S, L, vor) };
+}
