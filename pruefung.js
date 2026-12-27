@@ -750,11 +750,43 @@ if (teil("58")) {   // Fassung 67: Rat zu Angriffen erst ab guter Aussicht
   }
 }
 if (teil("59")) {   // Fassung 68: Angriffsrat richtet sich nach der Kasse, Minister halten ihr Reparaturbudget auch bei schnellem Bautempo
+  // Schneller Zivilbau darf auch bei mehreren Aufträgen das Monatsbudget nicht sprengen.
+  {
+    const zufall = Math.random;
+    let seed = 1939;
+    try {
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      const T = g.neuesSpiel("GER", { schritt: "woche" });
+      T.w.GER.gold = 5000;
+      T.w.GER.prio = "zivil";
+      g.autoSetz(T, "bau", "an", 1);
+      g.autoSetz(T, "bau", "p", "industrie");
+      g.autoSetz(T, "bau", "b", 10);
+      seed = 1939;
+      g.autoRunde(T, g.leer());
+      const Q = T.ws.filter(q => q.am === "bau"), budget = g.autoGeld(T, "bau"), rate = g.autoLauf(T, "bau");
+      for (let w = 0; w < 4; w++) g.wsSchritt(T, g.leer(), .25);
+      const bezahlt = Q.reduce((summe, q) => summe + q.bez, 0);
+      soll(bezahlt > 0 && bezahlt <= rate + .01 && rate <= budget, "Neubau über Monatsbudget: " + JSON.stringify([budget, rate, bezahlt]));
+    } finally { Math.random = zufall; }
+  }
   const ziele = S => g.vorschlaege(S).filter(v => /^(Greift|Stoßt)/.test(v)).flatMap(v => g.deute(S, v).aktionen).filter(a => a.art === "angriff");
   const S = g.neuesSpiel("CHN", { schritt: "woche" }), frisch = () => { S.stand = (S.stand || 0) + 1; }, w = S.w.CHN;
   w.gold = 1e5; w.kredit = 0; frisch(); const reich = ziele(S); w.gold = 1; frisch(); const arm = ziele(S);
   soll(reich.length > 1, "Mit voller Kasse kein Rat zu mehreren Angriffen: " + reich.length);
   soll(arm.length <= 1 && arm.every(a => g.chance(S, "CHN", a.ziel) >= .5), "Ohne Geld rät der Stab zu zu vielen oder schwachen Angriffen: " + JSON.stringify(arm));
   soll(g.deute(S, "Greift Wuhan an").aktionen.some(a => a.art === "angriff"), "Von Hand geht der Angriff nicht mehr");
+}
+if (teil("60")) {   // Fassung 69: Alltagsbefehle, die bisher etwas anderes auslösten, und neue Fragen
+  const S = g.neuesSpiel("GER", { schritt: "woche" }), nm = t => { const d = g.deute(S, t); return d.unklar ? "?" : d.aktionen.map(a => [a.art, a.name, a.ziel].filter(x => x != null && x !== "").join(":")).join("+"); }, berlin = g.LAND.GER.haupt;
+  soll(nm("Zieht die Truppen vom Westen in den Osten") === "?" && /Provinz als Ziel/.test(g.deute(S, "Zieht die Truppen vom Westen in den Osten").rat), "Truppen nach Osten: " + nm("Zieht die Truppen vom Westen in den Osten"));
+  soll(!/industrie/.test(nm("Bombardiert die Fabriken in Frankreich")), "Bomben auf Fabriken bauen eigene Fabriken");
+  soll(!/SOV/.test(nm("Unterstützt Finnland gegen die Sowjetunion")) && /FIN/.test(nm("Unterstützt Finnland gegen die Sowjetunion")), "Hilfe geht auch an den Gegner");
+  soll(/^handel:/.test(nm("Sucht neue Handelspartner")), "Handelspartner: " + nm("Sucht neue Handelspartner"));
+  soll(/^lenk:arm:zieh/.test(nm("Schickt U-Boote in den Atlantik")), "U-Boote: " + nm("Schickt U-Boote in den Atlantik"));
+  soll(/^bau:forsch/.test(nm("Baut ein Forschungszentrum")) && /^bau:hof/.test(nm("Baut mehr Landwirtschaft")) && /^kauf:nahrung/.test(nm("Speichert mehr Nahrung")), "Bauten und Vorräte falsch verstanden");
+  soll(nm("Repariert die Fabrik in Berlin") === "?", "Reparatur ohne Schaden: " + nm("Repariert die Fabrik in Berlin")); g.gebStand(S); schade(S, berlin, "fabrik", .5); soll(nm("Repariert die Fabrik in Berlin") === `lenk:staat:heil:${berlin}`, "Reparatur mit Schaden: " + nm("Repariert die Fabrik in Berlin"));
+  { const s = S.gx[berlin].str; S.gx[berlin].str = .5; const a = g.frageAntwort(S, "Wo fehlt Strom?"); S.gx[berlin].str = s; soll(/Berlin/.test(a.x) && /Kraftwerk/.test(a.T[0]) && !g.deute(S, a.T[0]).unklar, "Strommangel: " + JSON.stringify(a)); }
+  for (const t of ["Wo fehlt Strom?", "Welche Provinz ist am reichsten?", "Wie werde ich beliebter?", "Welche Länder mögen mich?", "Was macht mein Nachbar?", "Was passiert, wenn ich Frankreich angreife?"]) { const a = g.frageAntwort(S, t); soll(a && a.x.length > 20 && !/undefined|NaN|null/.test(a.x) && a.T.every(b => !g.deute(S, b).unklar), "Keine gute Antwort: " + t + " " + a?.x); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
