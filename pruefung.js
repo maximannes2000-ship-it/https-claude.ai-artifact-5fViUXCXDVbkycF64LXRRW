@@ -786,6 +786,16 @@ if (teil("60")) {   // Fassung 69: Alltagsbefehle, die bisher etwas anderes ausl
   soll(/^lenk:arm:zieh/.test(nm("Schickt U-Boote in den Atlantik")), "U-Boote: " + nm("Schickt U-Boote in den Atlantik"));
   soll(/^bau:forsch/.test(nm("Baut ein Forschungszentrum")) && /^bau:hof/.test(nm("Baut mehr Landwirtschaft")) && /^kauf:nahrung/.test(nm("Speichert mehr Nahrung")), "Bauten und Vorräte falsch verstanden");
   soll(nm("Repariert die Fabrik in Berlin") === "?", "Reparatur ohne Schaden: " + nm("Repariert die Fabrik in Berlin")); g.gebStand(S); schade(S, berlin, "fabrik", .5); soll(nm("Repariert die Fabrik in Berlin") === `lenk:staat:heil:${berlin}`, "Reparatur mit Schaden: " + nm("Repariert die Fabrik in Berlin"));
+  {
+    const T = structuredClone(S), befehl = t => g.deute(T, "Repariert " + t + " in Berlin");
+    schade(T, berlin, "strasse", .4);
+    soll(befehl("die Fabrik").unklar && befehl("die Straße").unklar, "Einzelauftrag würde beide Schäden reparieren");
+    soll(befehl("alle Schäden").aktionen[0].name === `staat:heil:${berlin}`, "Ausdrücklicher Sammelauftrag fehlt");
+    g.gebTat(T, berlin, "fabrik", "rep");
+    soll(befehl("die Fabrik").unklar, "Laufende Fabrikreparatur löst Straßenreparatur aus");
+    soll(befehl("die Straße").aktionen[0].name === `staat:heil:${berlin}`, "Offene Straßenreparatur blockiert");
+    soll(befehl("das Kraftwerk").unklar, "Falsches Gebäude zur Reparatur ausgewählt");
+  }
   // Auch bei offenen Schäden darf ein fremder Ort keine landesweite Reparatur auslösen.
   for (const ort of ["Paris", "Berlin und Paris", "Atlantis", "ganz Frankreich"])
     soll(nm("Repariert die Fabrik in " + ort) === "?", "Falscher Reparaturort: " + ort);
