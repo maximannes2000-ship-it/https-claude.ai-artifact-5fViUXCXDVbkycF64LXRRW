@@ -431,6 +431,21 @@ if (teil("27")) {   // Fassung 39: Löhne und Geld drucken
 }
 const schade = (S, i, k, d) => { ((S.gz ??= {})[i] ??= {})[k] = { d }; g.gebRechne(S, i); };
 if (teil("31")) {   // Fassung 43: Gebäude und Bauschlangen
+  // Abschlussbericht vergleicht den tatsächlichen Zustand direkt vor und nach dem Bau.
+  {
+    const S = g.neuesSpiel("USA"), i = g.besitz(S, "USA").find(j => !g.bauMoeglich(S, j, "fabrik"));
+    const fertig = () => {
+      const L = g.leer(), q = g.gebTat(S, i, "fabrik", "bau").q;
+      g.wsFertig(S, L, q);
+      return L.meldungen[0].t;
+    };
+    const alt = g.fmtGeld(g.regBip(S, i)), text = fertig(), neu = g.fmtGeld(g.regBip(S, i));
+    soll(alt !== neu && text.includes(alt + " → " + neu), "Tatsächliche Wirtschaftsleistung nach Ausbau fehlt");
+    (S.gz[i] ??= {}).fabrik = { aus: 1 };
+    g.gebRechne(S, i);
+    const ruht = fertig();
+    soll(ruht.includes("stillgelegt") && !ruht.includes("+6 %"), "Stillgelegte Fabrik verspricht einen Bonus");
+  }
   for (const schritt of ["woche", "monat", "quartal"]) { const S = g.neuesSpiel("USA", { schritt }), i = g.besitz(S, "USA").find(j => !g.REG[j].c && !["fabrik", "strasse", "klinik"].some(k => g.bauMoeglich(S, j, k)) && g.bauPlaetze(S, j).frei >= 3), A = g.gebTat(S, i, "fabrik", "bau"), k0 = g.gebStufe(S, i, "fabrik"); soll(A.ok, "Bau geht nicht: " + A.t); const B = g.gebTat(S, i, "strasse", "schlange"), C = g.gebTat(S, i, "klinik", "schlange"); soll(B.ok && C.ok && g.ortSchlange(S, i).length === 3, "Drei Projekte stehen nicht in der Schlange"); { const X = structuredClone(S); X.ws = X.ws.map(q => q); const D = g.gebTat(X, i, "fabrik", "schlange"); soll(D.ok && D.q.K > A.q.K, "Zweite Stufe vorplanen"); }
     soll(g.wsOrtTausch(S, C.q.id, -1) && g.ortSchlange(S, i).map(x => x.q.k).join() === "fabrik,klinik,strasse", "Reihenfolge ändert sich nicht"); B.q.pause = 1; const n = { woche: 48, monat: 14, quartal: 6 }[schritt]; for (let r = 0; r < n; r++) g.runde(S, [], 6, g.leer()); soll(g.gebStufe(S, i, "fabrik") === k0 + 1, schritt + ": Ausbau nicht fertig"); soll(S.ws.includes(B.q) && !B.q.fe, schritt + ": Pausiertes läuft weiter"); }
   { const S = g.neuesSpiel("SWE"); let n = 0; for (const i of g.besitz(S, "SWE")) for (const k of ["fabrik", "knoten", "klinik"]) if (g.gebTat(S, i, k, "schlange").ok) n++; const L = [...g.wsLaeuft(S)].filter(q => q.c === "SWE" && q.t === "geb").length; soll(n > 5 && L <= g.wsLinien(S, "SWE").geb + 1e-9 && L < n, "Unbegrenzt paralleles Bauen " + L + "/" + n); }
