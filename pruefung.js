@@ -431,6 +431,17 @@ if (teil("27")) {   // Fassung 39: Löhne und Geld drucken
 }
 const schade = (S, i, k, d) => { ((S.gz ??= {})[i] ??= {})[k] = { d }; g.gebRechne(S, i); };
 if (teil("31")) {   // Fassung 43: Gebäude und Bauschlangen
+  // Die erste eigene Stellung ergänzt den Schutz aus der Nachbarprovinz.
+  {
+    const S = g.neuesSpiel("GER"), i = REG.findIndex(r => r.n === "Rheinland-Pfalz");
+    const j = REG[i].nb.find(j => !g.bauMoeglich(S, j, "flak"));
+    g.wsFertig(S, g.leer(), g.gebTat(S, j, "flak", "bau").q);
+    const v = g.gebVorschau(S, i, "flak").find(x => x.n === "Schutz vor Luftangriffen");
+    soll(v?.vor === "3 %" && v.nach === "18 %", "Vorschau unterschlägt benachbarte Flugabwehr");
+    const L = g.leer();
+    g.wsFertig(S, L, g.gebTat(S, i, "flak", "bau").q);
+    soll(L.meldungen.some(m => m.t.includes("3 % → 18 %")), "Bauabschluss unterschlägt benachbarte Flugabwehr");
+  }
   // Abschlussbericht vergleicht den tatsächlichen Zustand direkt vor und nach dem Bau.
   {
     const S = g.neuesSpiel("USA"), i = g.besitz(S, "USA").find(j => !g.bauMoeglich(S, j, "fabrik"));
@@ -706,5 +717,12 @@ if (teil("56")) {   // Fassung 64: nur Verbände melden, die wirklich abseits st
     const L = g.abseits(S, c); soll(L.length && !L.some(a => nah.has(a.i) || a.i === g.LAND[c].haupt), c + ": falsche Verbände abseits: " + L.map(a => g.REG[a.i].n)); soll(g.aufgaben(S, []).some(x => /weit hinter der Front/.test(x.t) && x.zu.arm === L[0].id), c + ": Aufgabe fehlt");
     for (const a of L) a.i = front[0]; soll(!g.abseits(S, c).length, c + ": Verbände an der Front gemeldet"); }
   const S = g.neuesSpiel("GER"); for (const k of g.TK) { const t = g.truppeText(k, 1), a = g.deute(S, t).aktionen[0]; soll(a?.art === "truppe" && a.name === k && (a.wert || 1) === 1, "Nicht verstanden: " + t); } soll(g.truppeText("aufk", 1) === "Stellt 1 Aufklärungseinheit auf" && g.truppeText("aufk", 2) === "Stellt 2 Aufklärungseinheiten auf", "Einzahl");
+}
+if (teil("57")) {   // Fassung 66: keine Betriebe direkt vor einem überlegenen Feind
+  const S = g.neuesSpiel("POL"), G = g.besitz(S, "POL").filter(i => g.verlustNah(S, i)); soll(G.length > 2 && G.every(i => g.REG[i].nb.some(j => g.krieg(S, "POL", S.b[j]))), "Bedrohte Provinzen Polens: " + G.length);
+  for (const { i, k } of g.bauVorschlaege(S, 5)) soll(!G.includes(i) || g.WEHRBAU.has(k), "Betrieb vor dem Feind geraten: " + g.bautText(k, i));
+  soll(/verloren gehen/.test(g.bautHinweis(S, G[0], "fabrik")) && !/verloren/.test(g.bautHinweis(S, G[0], "bunker")), "Hinweis vor dem Feind"); const w = g.bautWert(S, G[0], "bunker"); for (const x of g.feinde(S, "POL")) g.frieden(S, "POL", x); soll(!G.some(i => g.verlustNah(S, i)), "Gefahr trotz Frieden"); soll(w > 0, "Befestigung ohne Wert");
+  for (const c of ["GER", "FRA", "SWE", "USA"]) { const T = g.neuesSpiel(c); soll(!g.besitz(T, c).some(i => g.verlustNah(T, i)), c + ": Gefahr ohne überlegenen Feind"); }
+  { const T = g.neuesSpiel("GBR"), i = g.besitz(T, "GBR").find(i => g.REG[i].c && !g.bautSperre(T, i, "werft")), mit = g.bautWert(T, i, "werft"); T.n.GBR.flotte = 0; soll(mit > 0 && Math.abs(g.bautWert(T, i, "werft") / mit - .4) < 1e-6, "Werft ohne Flotte"); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

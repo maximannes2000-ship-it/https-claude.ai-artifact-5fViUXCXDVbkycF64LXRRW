@@ -351,3 +351,7 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 ## Fassung 65 (2026-12-27, 12-Uhr-Lauf)
 - Übernommen aus dem Vorschlag von ChatGPT (GitHub, Pull Request 3, Zweig chatgpt/ausbaubericht-65): gebaeude.js `gebVergleich` und `bauErgebnis`, dazu die Messung in provinz.js `wsFertig`. Die Meldung nach einem Bau zeigt bis zu zwei gemessene Werte, wenn möglich einen Vorteil und einen Nachteil. Prüfung in Teil 31.
 - Ebenfalls übernommen: Zivilindustrie kostet 0,0495 statt 0,045, dauert 1,5 statt 1,75 Monate und wirkt mit 6 statt 5 %. Gegengerechnet mit sim100.js (Wachstum, 50 Monate, USA, Schweden, Brasilien): Wirtschaftsleistung nach 50 Monaten zwischen −1 und +1 % gegenüber Fassung 64, also im Rahmen des Zufalls.
+
+## Fassung 66 (2026-12-27, 13-Uhr-Lauf)
+- Übernommen von ChatGPT (GitHub, Pull Request 4): `gebMessen` nimmt für den Luftschutz immer `luftSchutz`, damit Vorschau und Bericht Stellungen in Nachbarprovinzen mitzählen. Prüfung in Teil 31.
+- provinz.js `verlustNah(S, i)`: Nebenan steht ein überlegener Feind. Dann zählt der Bauwert von Betrieben nur ein Viertel (Rat, Minister und andere Länder), Wehrbauten (`WEHRBAU`) bleiben. `bautHinweis` warnt den Spieler, aber nur vor Truppen, die er sieht. Werften zählen für Länder ohne Flotte (Stufe 0) weniger. Prüfung Teil 57.
