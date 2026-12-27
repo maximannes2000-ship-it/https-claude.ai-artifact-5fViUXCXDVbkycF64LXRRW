@@ -803,5 +803,12 @@ if (teil("61")) {   // Fassung 70: Rat und Aufgabenliste widersprechen sich nich
   const T = g.neuesSpiel("GER"), i = g.LAND.GER.haupt, nm = t => { const d = g.deute(T, t); return d.unklar ? "?" : d.aktionen.map(a => a.name).join("+"); }; g.gebStand(T); schade(T, i, "fabrik", .5); soll(nm("Repariert die Schäden in der Hauptstadt") === "staat:heil:" + i, "Hauptstadt: " + nm("Repariert die Schäden in der Hauptstadt"));
   soll(!g.genannt("Behebt alle Schäden").l.length && g.genannt("Schließt ein Handelsabkommen mit Scheden").l[0] === "SWE", "Schäden gelten als Schweden");
   soll(nm("Repariert die Schäden in Frankreich") === "?", "Reparatur in Frankreich"); const p = g.besitz(T, "FRA")[0]; T.b[p] = "GER"; schade(T, p, "fabrik", .5); soll(nm("Repariert die Schäden in Frankreich") === "staat:heil:" + p, "Besetzte Provinz: " + nm("Repariert die Schäden in Frankreich"));
+  // Auch kurze und höfliche Varianten müssen auf die kontrollierten Provinzen des genannten Landes beschränkt bleiben.
+  for (const t of ["Repariert in Frankreich", "Behebt alle Schäden in Frankreich", "Beseitigt die Kriegsschäden in Frankreich",
+    "Flickt die Gebäude in Frankreich", "Setzt die Gebäude in Frankreich instand", "Bitte repariert die Schäden in Frankreich"]) {
+    soll(nm(t) === "staat:heil:" + p, "Reparatur außerhalb des genannten Landes: " + t);
+  }
+  soll(!nm("Repariert die Schiffe in Frankreich").includes("staat:heil") && !nm("Bitte repariert die Panzer in Frankreich").includes("staat:heil"), "Einheiten lösen Gebäudereparaturen aus");
+  soll(nm("Behebt alle Schäden") === "staat:heil:alle", "Sammelauftrag ohne Ortsangabe verloren");
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
