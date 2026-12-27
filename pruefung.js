@@ -719,6 +719,18 @@ if (teil("56")) {   // Fassung 64: nur Verbände melden, die wirklich abseits st
   const S = g.neuesSpiel("GER"); for (const k of g.TK) { const t = g.truppeText(k, 1), a = g.deute(S, t).aktionen[0]; soll(a?.art === "truppe" && a.name === k && (a.wert || 1) === 1, "Nicht verstanden: " + t); } soll(g.truppeText("aufk", 1) === "Stellt 1 Aufklärungseinheit auf" && g.truppeText("aufk", 2) === "Stellt 2 Aufklärungseinheiten auf", "Einzahl");
 }
 if (teil("57")) {   // Fassung 66: keine Betriebe direkt vor einem überlegenen Feind
+  // Eine Frontwarnung darf eine drohende Stromlücke nicht verdecken.
+  {
+    const T = g.neuesSpiel("POL"), i = REG.findIndex(r => r.n === "Posen");
+    const hinweis = () => g.gebInfo(T, i, "fabrik").hinweis;
+    soll(!hinweis().includes("Strom"), "Stromwarnung trotz ausreichender Leistung");
+    for (const k of ["fabrik", "ruest"]) soll(g.gebTat(T, i, k, "schlange").ok, "Bauauftrag in Posen fehlt");
+    const beide = hinweis();
+    soll(beide.includes("verloren gehen") && beide.includes("Strom") && beide.includes("57 %"), "Frontwarnung verdeckt die Stromlücke");
+    for (const c of g.feinde(T, "POL")) g.frieden(T, "POL", c);
+    const strom = hinweis();
+    soll(!strom.includes("verloren gehen") && strom.includes("57 %"), "Nach Frieden bleibt nur die Stromwarnung");
+  }
   const S = g.neuesSpiel("POL"), G = g.besitz(S, "POL").filter(i => g.verlustNah(S, i)); soll(G.length > 2 && G.every(i => g.REG[i].nb.some(j => g.krieg(S, "POL", S.b[j]))), "Bedrohte Provinzen Polens: " + G.length);
   for (const { i, k } of g.bauVorschlaege(S, 5)) soll(!G.includes(i) || g.WEHRBAU.has(k), "Betrieb vor dem Feind geraten: " + g.bautText(k, i));
   soll(/verloren gehen/.test(g.bautHinweis(S, G[0], "fabrik")) && !/verloren/.test(g.bautHinweis(S, G[0], "bunker")), "Hinweis vor dem Feind"); const w = g.bautWert(S, G[0], "bunker"); for (const x of g.feinde(S, "POL")) g.frieden(S, "POL", x); soll(!G.some(i => g.verlustNah(S, i)), "Gefahr trotz Frieden"); soll(w > 0, "Befestigung ohne Wert");
