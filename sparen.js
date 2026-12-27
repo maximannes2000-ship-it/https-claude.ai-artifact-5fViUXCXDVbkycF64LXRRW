@@ -19,10 +19,10 @@ function sparText(S) {
   const F = finanzBild(S), L = sparRat(S), G = F.aus.slice(0, 2).map(([n, v]) => `${n} (${fmtGeld(v)})`); return `Am meisten kosten im Monat ${aufz(G)}. ` + (L.length ? `Am meisten bringen: ${L.slice(0, 3).map(x => `„${x.t}“, etwa ${fmtGeld(x.s)} im Monat`).join("; ")}. ` : "Größere Einsparungen gibt es gerade nicht. ") + "Alles steht unter „Wirtschaft“ und „Sparen“.";
 }
 // Wie viele Runden reicht das Geld noch? Infinity, wenn der Haushalt im Plus ist
-function geldReicht(S) { const H = haushaltsPlan(S); return H.runde >= -1e-6 ? Infinity : Math.max(0, S.w[S.ich].gold) / -H.runde; }
+function geldReicht(S) { const H = kernPlan(S); return H.runde >= -1e-6 ? Infinity : Math.max(0, S.w[S.ich].gold) / -H.runde; }
 // --- Ratschläge, die zur Kasse passen ---
 // Defizit als Anteil der Wirtschaftsleistung im Jahr. Ab 6 % treibt es die Preise spürbar, dann rät niemand mehr zu neuen Dauerkosten
-const ENGAB = .06, defizit = S => Math.max(0, -haushaltsPlan(S).monat * 12 / Math.max(1e-6, bipVon(S, S.ich))), kasseEng = S => defizit(S) > ENGAB;
+const ENGAB = .06, defizit = S => Math.max(0, -kernPlan(S).monat * 12 / Math.max(1e-6, bipVon(S, S.ich))), kasseEng = S => defizit(S) > ENGAB;
 // Im Frieden gilt schon Geldnot als knapp, dieselbe Schwelle wie in der Aufgabenliste. Im Krieg darf der Staat mehr ausgeben, als er einnimmt
 const geldKnapp = S => kasseEng(S) || !feinde(S, S.ich).length && geldNot(S);
 const projektStau = S => projekte(S).filter(q => q.grund && !q.pause).length;                 // Projekte, denen Leute oder Material fehlen
@@ -33,7 +33,8 @@ function bauDrin(S, a, H = haushaltsPlan(S)) {
   if (w.kredit > 0) return false;
   const G = provGeld(S, a), tempo = wsV(S, { t: "geb", c: S.ich, i: a.ziel, k: a.name });
   // Nur bis zum Bauende fließen Überschüsse in die Finanzierung ein.
-  return G.K <= Math.max(0, w.gold) * .8 + Math.max(0, H.monat) * (G.d / tempo);
+  // Was laufende Bauten noch kosten, ist schon verplant. Dafür zählt der Überschuss ohne Baukosten
+  return G.K + bauRest(S) <= Math.max(0, w.gold) * .8 + Math.max(0, H.monat + H.bau) * (G.d / tempo);
 }
 // Der nächste sinnvolle Bau, wenn ein Bautrupp frei ist und das Geld reicht, sonst null
 function bauRat(S) { const n = wsLinien(S, S.ich).geb - [...wsLaeuft(S)].filter(q => wsBahn(q) === "geb").length; if (n < 1 || S.w[S.ich].kredit > 0) return null;

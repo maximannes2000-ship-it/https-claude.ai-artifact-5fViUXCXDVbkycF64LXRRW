@@ -384,6 +384,12 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 74 (2026-12-27, 21-Uhr-Lauf)
+- `kernPlan` in finanzen.js: Haushalt ohne laufende Baukosten, wenn Rücklage (80 %) und Überschuss den Rest aller Bauten tragen (`bauRest`). `geldNot`, `geldReicht` und `defizit` nutzen ihn. Die Haushaltsprognose selbst (`haushaltsPlan`) bleibt unverändert.
+- `bauDrin` zieht ab, was laufende Bauten noch kosten.
+- Gemessen über 48 Wochen nach dem Rat: Belgien 3 statt 26 Wochen Geldnot, Zufriedenheit 69 statt 60, Schuldenquote etwa gleich.
+- Prüfung Teil 65, werkzeuge/ratbip.js.
+
 ## Fassung 73 (2026-12-27, 20-Uhr-Lauf)
 - Pull Request 10 von ChatGPT übernommen: `bauDrin` rechnet mit dem echten Bautempo (`wsV`), der Haushaltsplan wird je Vorschlagsliste nur einmal berechnet. Dazu seine Ergänzung: `provRateNeu`, `provTempo` und `bauDauerNeu` in provinz.js rechnen die Vorschau mit Vorrang und Provinztyp, in Runden statt vollen Monaten.
 - `bauRat` überspringt Provinzen, in denen derselbe Bau schon läuft oder `JEPROV` Baustellen arbeiten. Vorher wurde derselbe Bau achtmal hintereinander empfohlen. Der Rat nennt freie Bautrupps auch im Krieg.

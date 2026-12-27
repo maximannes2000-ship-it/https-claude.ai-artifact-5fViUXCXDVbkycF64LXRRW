@@ -852,4 +852,9 @@ if (teil("64")) {   // Fassung 73: abwechslungsreicher Rat, freie Bautrupps im K
   for (let k = 0; k < 10; k++) { const V = g.vorschlaege(S), E = V.slice(0, 3).flatMap(v => g.deute(S, v).aktionen); soll(!V.some(v => /^Löst /.test(v)), "Rat zum Auflösen neben Deutschland: " + V.join(" / ")); for (const v of V.filter(v => /^Erhöht die \S+steuer/.test(v))) soll(!letzte.slice(-6).some(x => x.includes(v)), "Dieselbe Steuer zu oft: " + v); const r = g.bauRat(S); if (r) soll(!S.ws.some(q => q.c === "BEL" && q.t === "geb" && !q.pause && q.i === r.i && q.k === r.k), "Baurat doppelt"); letzte.push(V.slice(0, 3)); S.chronik.push({ d: "", b: V.slice(0, 3).join(". "), n: 6, a: 0 }); g.runde(S, E, 6, g.leer()); }
   const P = g.neuesSpiel("POL", { schritt: "woche" }), f = "Befestigt die Grenzen und schanzt euch ein"; P.n.POL.schanze = 0; soll(g.vorschlaege(P).includes(f), "Kein Rat zum Befestigen"); P.n.POL.schanze = 1; soll(!g.vorschlaege(P).includes(f), "Befestigen, obwohl alles befestigt ist");
 }
+if (teil("65")) {   // Fassung 74: Bauten, die Rücklage und Überschuss tragen, sind keine Geldnot
+  const S = g.neuesSpiel("BEL", { schritt: "woche" }), w = S.w.BEL, r = g.bauRat(S); soll(r, "Kein Baurat"); g.gebTat(S, r.i, r.k, "bau"); S.befehle = (S.befehle || 0) + 1; const H = g.haushaltsPlan(S);
+  soll(H.monat < 0 && !g.geldNot(S) && !g.kasseEng(S) && g.geldReicht(S) === Infinity, "Bezahlter Bau löst Geldalarm aus"); soll(/laufenden Bauten/.test(g.finanzBild(S).satz), "Finanzseite erklärt den Bau nicht"); soll(!g.vorschlaege(S).some(v => /^(Erhöht|Senkt) .*(steuer|budget)/.test(v)), "Rat zu Steuern trotz Rücklage");
+  w.gold = g.bauRest(S) * .3; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .8; S.befehle++; soll(g.geldNot(S) && g.geldReicht(S) < 20, "Ungedeckter Bau ohne Warnung"); soll(!g.bauRat(S), "Weiterer Bau trotz verplanter Rücklage");
+}
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
