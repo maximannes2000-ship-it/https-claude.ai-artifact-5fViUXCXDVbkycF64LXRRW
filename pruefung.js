@@ -921,6 +921,21 @@ if (teil("67")) {   // Fassung 76: Fachkräfte junger Staaten, Rat zu freien Min
   { const S = g.neuesSpiel("SWE", { schritt: "woche" }), t = "Besetzt alle freien Ministerien"; soll(!g.vorschlaege(S).includes(t), "Rat ohne freies Amt"); delete S.kab.wirtschaft; soll(g.vorschlaege(S).slice(0, 3).includes(t), "Freies Amt fehlt im Rat"); g.runde(S, g.deute(S, t).aktionen, 6, g.leer()); soll(S.kab.wirtschaft && !g.vorschlaege(S).includes(t), "Amt nicht besetzt"); }
 }
 if (teil("68")) {   // Fassung 77: Spielen im Exil, Bitten an Verbündete
+  {
+    const T = g.neuesSpiel("POL", { schritt: "woche" });
+    g.projektStart(T, "POL", "bahn", "Eisenbahnnetz");
+    const p = g.projekte(T)[0], rate = g.bauRate(T, p);
+    T.n.POL.exil = true;
+    soll(g.haushaltsPlan(T).bau === 0, "Großprojekt bei Eintritt ins Exil berechnet");
+    g.projektSchritt(T, g.leer(), .25);
+    soll(p.exil && p.bez === 0 && g.haushaltsPlan(T).bau === 0, "Pause im Exil kostet Geld");
+    T.n.POL.exil = false;
+    soll(rate > 0 && g.bauRate(T, p) === rate, "Baurate fehlt bei Rückkehr");
+    g.projektSchritt(T, g.leer(), .25);
+    soll(!p.pause && p.bez > 0, "Großprojekt nach Rückkehr nicht fortgesetzt");
+    p.pause = true;
+    soll(g.bauRate(T, p) === p.kosten * .004, "Manuelle Pause ohne Gebühr");
+  }
   const S = g.neuesSpiel("POL", { schritt: "woche" }), h = g.LAND.POL.haupt, B = g.besitz(S, "POL"), rest = B.filter(i => i !== h && g.istKern(i, "POL")).sort((x, y) => g.gebStufe(S, y, "kaserne") - g.gebStufe(S, x, "kaserne"))[0], zwei = B.filter(i => i !== h && g.istKern(i, "POL")).sort((x, y) => g.gebStufe(S, y, "kaserne") - g.gebStufe(S, x, "kaserne")).slice(0, 2); for (const i of B) if (!zwei.includes(i)) S.b[i] = "GER"; g.pruefeFall(S, "POL", "GER", g.leer()); soll(S.n.POL.exil, "Polen nicht im Exil");
   const A = g.aufgabenDrei(S, [], null).L; soll(/im Exil/.test(A[0].t) && A[0].zu.ort === h, "Exil steht nicht oben: " + A[0].t); soll(!A.some(x => /Forschungs/.test(x.t)), "Forschungsaufgabe im Exil"); const V = g.vorschlaege(S); soll(!V.some(v => /Handelsabkommen|Programm|Projekt|Erforscht/.test(v)), "Unpassender Rat im Exil: " + V.join(" / ")); soll(V.every(v => !g.deute(S, v).unklar), "Rat im Exil unverständlich");
   for (const t of ["Startet das Projekt Eisenbahnnetz", "Erforscht gezielt Präzisionswälzlager"]) soll(g.pruefeListe(S, g.deute(S, t).aktionen).every(p => !p.ok && /Exil/.test(p.grund)), t + " geht im Exil");
