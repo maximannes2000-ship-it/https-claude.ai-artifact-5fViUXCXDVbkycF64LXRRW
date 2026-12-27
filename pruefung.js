@@ -856,5 +856,13 @@ if (teil("65")) {   // Fassung 74: Bauten, die Rücklage und Überschuss tragen,
   const S = g.neuesSpiel("BEL", { schritt: "woche" }), w = S.w.BEL, r = g.bauRat(S); soll(r, "Kein Baurat"); g.gebTat(S, r.i, r.k, "bau"); S.befehle = (S.befehle || 0) + 1; const H = g.haushaltsPlan(S);
   soll(H.monat < 0 && !g.geldNot(S) && !g.kasseEng(S) && g.geldReicht(S) === Infinity, "Bezahlter Bau löst Geldalarm aus"); soll(/laufenden Bauten/.test(g.finanzBild(S).satz), "Finanzseite erklärt den Bau nicht"); soll(!g.vorschlaege(S).some(v => /^(Erhöht|Senkt) .*(steuer|budget)/.test(v)), "Rat zu Steuern trotz Rücklage");
   w.gold = g.bauRest(S) * .3; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .8; S.befehle++; soll(g.geldNot(S) && g.geldReicht(S) < 20, "Ungedeckter Bau ohne Warnung"); soll(!g.bauRat(S), "Weiterer Bau trotz verplanter Rücklage");
+  // Wiederholte Fertigung endet nicht mit der bezahlten ersten Lieferung.
+  const T = g.neuesSpiel("MEX", { schritt: "woche" });
+  g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 2, endlos: 1 });
+  const q = g.wsVon(T, "MEX", "gut")[0], plan = g.haushaltsPlan(T);
+  soll(plan.monat < 0 && g.kernPlan(T).monat === plan.monat && Number.isFinite(g.geldReicht(T)), "Dauerfertigung als gedeckter Einzelauftrag gerechnet");
+  soll(!g.finanzBild(T).satz.includes("Dein Vermögen reicht dafür"), "Falsche Entwarnung bei Dauerfertigung");
+  q.endlos = 0;
+  soll(g.geldReicht(T) === Infinity, "Gedeckter Einzelauftrag löst Geldalarm aus");
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
