@@ -47,6 +47,8 @@ function projektSchritt(S, L, dt) {
   for (const c in S.w) S.w[c].projk = runde4(S.w[c].projk);
 }
 const pEnde = (S, p) => { const rest = (1 - p.f) * p.d / p.tempo / (bauTempo(S, p.c) * exProj(S, p)) / klemm(p.q ?? 1, .2, 1); return Math.max(mon(S) + 1, Math.ceil(mon(S) + (S.regeln?.schritt === "woche" ? (S.woche || 0) / 4 : 0) + rest - .02)); };   // p.q: wie viel vom geplanten Tempo zuletzt wirklich möglich war
+// Hakt ein Projekt wirklich? Etwas langsamer als möglich, aber im Zeitplan, ist keine Aufgabe wert
+const projektHakt = p => (p.q ?? 1) < .7 || (p.plan ?? 0) - (p.plan0 ?? 0) >= 2;
 const monatName = m => { const x = Math.floor(m + 8 + 1e-6); return MONATE[((x % 12) + 12) % 12] + " " + (1939 + Math.floor(x / 12)); };
 function projektTat(S, id, tat) {
   const p = S.proj.find(x => x.id === id && x.c === S.ich); if (!p) return; const neu = x => Math.round(x);

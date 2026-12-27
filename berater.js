@@ -122,7 +122,7 @@ function unpassend(S, t) {                                            // Warum d
   if (a.art === "strat" && /^tech:/.test(a.name)) { const M = techM(a.name.slice(5)); if (M && techFern(S, S.ich, M)) return "Nützt ohne Schiffe nichts"; if (techZiele(S, S.ich).length >= forschPlaetze(S, S.ich)) return "Kein freier Forschungsplatz"; }
   if (a.art === "vorhaben" && a.name === "Staatsanleihen" && H.monat >= 0) return "Der Staat braucht kein geliehenes Geld";
   if (a.art === "moral" && S.n[S.ich].moral > 75) return "Die Stimmung ist gut";
-  if (DAUERLAST.has(a.art) && kasseEng(S)) return "Das Defizit ist schon hoch"; return "";
+  if (DAUERLAST.has(a.art) && geldKnapp(S)) return "Das Geld ist gerade knapp"; return "";
 }
 function bereichRat(S, k) {                                           // Befehle, die in diesem Bereich jetzt am meisten bringen
   const H = haushaltsPlan(S), p = S.pol[S.ich], o = []; if (k === "wirtschaft" && H.monat < 0) o.push(...sparTipps(S).slice(0, 2).map(x => x.t));

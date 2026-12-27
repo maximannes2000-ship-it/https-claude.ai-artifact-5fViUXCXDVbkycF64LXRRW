@@ -23,13 +23,15 @@ function geldReicht(S) { const H = haushaltsPlan(S); return H.runde >= -1e-6 ? I
 // --- Ratschläge, die zur Kasse passen ---
 // Defizit als Anteil der Wirtschaftsleistung im Jahr. Ab 6 % treibt es die Preise spürbar, dann rät niemand mehr zu neuen Dauerkosten
 const ENGAB = .06, defizit = S => Math.max(0, -haushaltsPlan(S).monat * 12 / Math.max(1e-6, bipVon(S, S.ich))), kasseEng = S => defizit(S) > ENGAB;
+// Im Frieden gilt schon Geldnot als knapp, dieselbe Schwelle wie in der Aufgabenliste. Im Krieg darf der Staat mehr ausgeben, als er einnimmt
+const geldKnapp = S => kasseEng(S) || !feinde(S, S.ich).length && geldNot(S);
 const projektStau = S => projekte(S).filter(q => q.grund && !q.pause).length;                 // Projekte, denen Leute oder Material fehlen
-const sparTipps = S => sparRat(S).filter(x => !feinde(S, S.ich).length || !/^Löst /.test(x.t));   // mitten im Krieg rät niemand zum Auflösen
+const sparTipps = S => sparRat(S).filter(x => (!feinde(S, S.ich).length || !/^Löst /.test(x.t)) && (kasseEng(S) || !/^Beendet das Programm /.test(x.t)));   // mitten im Krieg rät niemand zum Auflösen
 const DAUERLAST = new Set(["industrie", "projekt", "vorhaben", "ruestung", "flotte", "truppe", "bau", "foerderung"]);
 // "" passt, sonst der Grund, warum der Rat gerade schaden würde
 function ratSperre(S, text) {
   const D = deute(S, text); if (D.unklar || !D.aktionen.length) return ""; if (D.aktionen.some(a => a.art === "angriff") && !D.aktionen.some(a => a.art === "angriff" && landDa(S, S.ich, a.ziel))) return "Für einen Angriff stehen unsere Truppen nicht nah genug.";
   const P = pruefeListe(S, D.aktionen.map(a => ({ ...a }))); if (P.length && !P.some(x => x.ok)) return P[0].geld ? "Dafür reicht das Geld gerade nicht." : `Mein Vorschlag geht gerade nicht: ${String(P[0].grund || "Es fehlen die Voraussetzungen").replace(/\.$/, "")}.`;
-  if (D.aktionen.some(a => DAUERLAST.has(a.art)) && kasseEng(S)) return `Das Defizit liegt schon bei ${Math.round(defizit(S) * 100)} % der Wirtschaftsleistung. Neue Vorhaben müssen warten.`;
+  if (D.aktionen.some(a => DAUERLAST.has(a.art)) && geldKnapp(S)) return kasseEng(S) ? `Das Defizit liegt schon bei ${Math.round(defizit(S) * 100)} % der Wirtschaftsleistung. Neue Vorhaben müssen warten.` : "Der Staat gibt mehr aus, als er einnimmt, und die Rücklage ist klein. Neue Vorhaben müssen warten.";
   if (D.aktionen.some(a => a.art === "projekt") && projektStau(S) > 1) return `Schon ${projektStau(S)} Projekte kommen nur langsam voran. Ein weiteres würde alle bremsen.`; return "";
 }

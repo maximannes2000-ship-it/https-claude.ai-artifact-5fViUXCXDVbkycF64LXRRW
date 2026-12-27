@@ -786,7 +786,22 @@ if (teil("60")) {   // Fassung 69: Alltagsbefehle, die bisher etwas anderes ausl
   soll(/^lenk:arm:zieh/.test(nm("Schickt U-Boote in den Atlantik")), "U-Boote: " + nm("Schickt U-Boote in den Atlantik"));
   soll(/^bau:forsch/.test(nm("Baut ein Forschungszentrum")) && /^bau:hof/.test(nm("Baut mehr Landwirtschaft")) && /^kauf:nahrung/.test(nm("Speichert mehr Nahrung")), "Bauten und Vorräte falsch verstanden");
   soll(nm("Repariert die Fabrik in Berlin") === "?", "Reparatur ohne Schaden: " + nm("Repariert die Fabrik in Berlin")); g.gebStand(S); schade(S, berlin, "fabrik", .5); soll(nm("Repariert die Fabrik in Berlin") === `lenk:staat:heil:${berlin}`, "Reparatur mit Schaden: " + nm("Repariert die Fabrik in Berlin"));
+  // Auch bei offenen Schäden darf ein fremder Ort keine landesweite Reparatur auslösen.
+  for (const ort of ["Paris", "Berlin und Paris", "Atlantis", "ganz Frankreich"])
+    soll(nm("Repariert die Fabrik in " + ort) === "?", "Falscher Reparaturort: " + ort);
+  soll(/^bau:forsch(:[0-9]+)?$/.test(nm("Repariert in Paris. Baut ein Forschungszentrum")), "Reparatur im Ausland beeinflusst den zweiten Befehl");
+  for (const zusatz of ["", " in allen Provinzen", " in Deutschland"])
+    soll(nm("Repariert alle Schäden" + zusatz) === "lenk:staat:heil:alle", "Landesweite Reparatur fehlt: " + zusatz);
   { const s = S.gx[berlin].str; S.gx[berlin].str = .5; const a = g.frageAntwort(S, "Wo fehlt Strom?"); S.gx[berlin].str = s; soll(/Berlin/.test(a.x) && /Kraftwerk/.test(a.T[0]) && !g.deute(S, a.T[0]).unklar, "Strommangel: " + JSON.stringify(a)); }
   for (const t of ["Wo fehlt Strom?", "Welche Provinz ist am reichsten?", "Wie werde ich beliebter?", "Welche Länder mögen mich?", "Was macht mein Nachbar?", "Was passiert, wenn ich Frankreich angreife?"]) { const a = g.frageAntwort(S, t); soll(a && a.x.length > 20 && !/undefined|NaN|null/.test(a.x) && a.T.every(b => !g.deute(S, b).unklar), "Keine gute Antwort: " + t + " " + a?.x); }
+}
+if (teil("61")) {   // Fassung 70: Rat und Aufgabenliste widersprechen sich nicht, Projekte im Zeitplan sind keine Aufgabe
+  const S = g.neuesSpiel("ARG"), w = S.w.ARG; let n = 0;
+  for (let r = 0; r < 30; r++) { const V = g.vorschlaege(S), E = V.slice(0, 3).flatMap(v => g.deute(S, v).aktionen); if (g.geldNot(S) && !g.feinde(S, "ARG").length) { n++; soll(!E.some(a => g.DAUERLAST.has(a.art)), "Rat zu neuen Ausgaben trotz Geldnot: " + V.join(" / ")); } S.chronik.push({ d: "", b: V.join(". "), n: 6, a: 0 }); g.runde(S, E, 6, g.leer()); }
+  w.gold = 1; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .6; S.befehle = (S.befehle || 0) + 1; soll(g.geldNot(S) && g.vorschlaege(S).some(v => /^(Erhöht|Senkt|Löst|Beendet)/.test(v)), "Kein Rat zum Sparen bei Geldnot: " + g.vorschlaege(S).join(" / "));
+  soll(!g.projektHakt({ q: .88, plan: 15, plan0: 14 }) && g.projektHakt({ q: .5, plan: 14, plan0: 14 }) && g.projektHakt({ q: .9, plan: 17, plan0: 14 }), "Verzögerung falsch beurteilt");
+  const T = g.neuesSpiel("GER"), i = g.LAND.GER.haupt, nm = t => { const d = g.deute(T, t); return d.unklar ? "?" : d.aktionen.map(a => a.name).join("+"); }; g.gebStand(T); schade(T, i, "fabrik", .5); soll(nm("Repariert die Schäden in der Hauptstadt") === "staat:heil:" + i, "Hauptstadt: " + nm("Repariert die Schäden in der Hauptstadt"));
+  soll(!g.genannt("Behebt alle Schäden").l.length && g.genannt("Schließt ein Handelsabkommen mit Scheden").l[0] === "SWE", "Schäden gelten als Schweden");
+  soll(nm("Repariert die Schäden in Frankreich") === "?", "Reparatur in Frankreich"); const p = g.besitz(T, "FRA")[0]; T.b[p] = "GER"; schade(T, p, "fabrik", .5); soll(nm("Repariert die Schäden in Frankreich") === "staat:heil:" + p, "Besetzte Provinz: " + nm("Repariert die Schäden in Frankreich"));
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
