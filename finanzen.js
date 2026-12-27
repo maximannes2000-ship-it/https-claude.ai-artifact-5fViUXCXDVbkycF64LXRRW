@@ -54,8 +54,18 @@ function autoFrei(S) { const w = S.w[S.ich], H = haushaltsPlan(S), aus = H.laufe
 // Laufende Bauten enden von selbst. Reichen Rücklage und Überschuss für den Rest, zählen sie nicht als Dauerdefizit
 const bauRest = S => wsVon(S, S.ich).filter(q => !q.pause).reduce((s, q) => s + Math.max(0, q.K - q.bez), 0) + projekte(S).filter(p => !p.pause).reduce((s, p) => s + Math.max(0, p.kosten - p.bez), 0);
 function kernPlan(S) {
-  const H = haushaltsPlan(S), kern = H.monat + H.bau; if (H.bau <= 1e-6) return H; const rest = bauRest(S);
-  return rest <= Math.max(0, S.w[S.ich].gold) * .8 + Math.max(0, kern) * rest / H.bau ? { ...H, monat: kern, runde: kern * H.t - H.einmal, bau: 0, gedeckt: rest } : H;
+  const H = haushaltsPlan(S);
+  if (H.bau <= 1e-6) return H;
+  // Nur befristete Kosten herausrechnen. Daueraufträge starten nach Lieferung erneut.
+  const L = S.ws?.some(q => q.c === S.ich && q.endlos && !q.pause) ? wsLaeuft(S) : [];
+  let dauer = 0, rest = bauRest(S);
+  for (const q of L) if (q.endlos) {
+    dauer += wsRate(S, q, L);
+    rest -= Math.max(0, q.K - q.bez);
+  }
+  const befristet = H.bau - dauer, kern = H.monat + befristet;
+  if (befristet <= 1e-6 || rest > Math.max(0, S.w[S.ich].gold) * .8 + Math.max(0, kern) * rest / befristet) return H;
+  return { ...H, monat: kern, runde: kern * H.t - H.einmal, bau: dauer, gedeckt: dauer > 0 && kern < 0 ? 0 : rest };
 }
 // Geldnot: Die Rücklage reicht keine drei Monate, oder das Defizit liegt klar unter dem Ziel und die Rücklage unter einem halben Jahr
 function geldNot(S) { const w = S.w[S.ich], H = kernPlan(S), aus = H.laufend + H.bau; return H.monat < 0 && (w.gold < -H.monat * 3 || w.gold < aus * 6 && H.monat / Math.max(1e-6, H.ein) < finZiel(S)[0] - .05); }
