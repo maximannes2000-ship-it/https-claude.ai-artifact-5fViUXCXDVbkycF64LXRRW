@@ -384,6 +384,14 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 89 (2026-12-28, 12-Uhr-Lauf)
+- Pull Request 24 von ChatGPT übernommen: Verluste in Seegefechten mit zwei Nachkommastellen (`seeZahl`), Summen stimmen auch bei kleinen Beträgen.
+- Seite „Rohstoffe“: Reichweite sinkender Vorräte, rot und oben nur, was unter 97 % gedeckt ist oder kein Jahr reicht (`rohLage`). Vorher war jeder sinkende Vorrat rot. Die Leiste oben bleibt, wie sie ist.
+- Seite „Modernisierung“: „aktuell“ oder „keine“ statt eines Strichs über „veraltet“. Mehr Abstand bei zweizeiligen Aufklappzeilen.
+- Ressourcenfenster: Der Knopf nennt, was er tut (z. B. „Deckt den Fehlbedarf an Erdöl“), statt nur „Auf die Aktionsliste“.
+- Zeitschritte verglichen (werkzeuge/takt2.js, je drei Partien über zwei Jahre mit Schweden, Brasilien und USA): Vermögen, Schulden und Wirtschaft liegen in Woche, Monat und Quartal höchstens 9 % auseinander.
+- Prüfung Teil 80.
+
 ## Fassung 88 (2026-12-28, 11-Uhr-Lauf)
 - Pull Request 23 von ChatGPT übernommen: Die Bündelung der Importwarnungen aus Fassung 87 griff nicht, weil die echten Warnungen keinen Zusatzsatz haben.
 - `buendeln`: neue Schäden (ab 3), abgeschnittene Verbände, Seegefechte, Luftangriffe und Durchbrüche (ab 2), eigene Forschung, Beistandsversprechen und Großprojekte (ab 3) in je einer Zeile. Das Protokoll bleibt vollständig.

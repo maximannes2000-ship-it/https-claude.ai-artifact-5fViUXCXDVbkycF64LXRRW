@@ -9,6 +9,8 @@ function warenBilanz(S, k, c = S.ich) {                              // alles je
   const w = S.w[c], P = foerderung(S, c, k) / 12, b = bedarf(S, c, k) / 12, { ein, aus } = vertragsMenge(S, c, k), lager = w.lager[k]; let netto = P - b + ein - aus; if (Math.abs(netto) < b * .001) netto = 0; return { P, b, ein, aus, netto, lager, fehl: Math.max(0, -netto), ueber: Math.max(0, netto), reicht: netto < -1e-9 ? lager / -netto : Infinity, frei: Math.max(0, P - b) };
 }
 const reichtText = r => r === Infinity ? "deckt sich selbst" : r > 60 ? "über fünf Jahre" : `${r < 10 ? k1_(r) : Math.round(r)} ${r.toFixed(1) === "1.0" ? "Monat" : "Monate"}`, k1_ = x => x.toFixed(1).replace(".", ",").replace(",0", "");
+// Sinkende Vorräte zeigen ihre Reichweite. Rot und oben steht nur, was fehlt oder in einem Jahr zu Ende geht
+const rohLage = (S, k, X = warenRunde(S, k)) => { const n = X.B.netto + (X.mIn - X.mAus - X.bau) / X.t, mon_ = n < -Math.max(1e-9, X.B.b * .005) ? X.lager / -n : Infinity, knapp = (S.w[S.ich].deck[k] ?? 1) < .97; return { X, mon_, knapp, eng: knapp || mon_ < 12 }; };
 function warenLage(S) {
   const rang = { fehlt: 0, sinkt: 1, deckt: 2, ueber: 3, ruht: 4 };
   return gehandelt(S).map(k => { const B = warenBilanz(S, k), ruht = B.b < 1e-6 && B.P < 1e-6 && B.lager < 1e-6, z = ruht ? "ruht" : B.fehl > B.b * .02 ? B.reicht < 6 ? "fehlt" : "sinkt" : B.ueber > B.b * .05 ? "ueber" : "deckt", mon = B.b > 1e-9 ? B.lager / B.b : 0;

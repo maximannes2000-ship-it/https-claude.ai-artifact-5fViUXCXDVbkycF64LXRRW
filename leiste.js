@@ -31,7 +31,7 @@ function leisteDetail(S, k) {
   const c = S.ich, w = S.w[c], t = takt(S), je = { woche: "in der Woche", monat: "im Monat", quartal: "im Quartal" }[S.regeln.schritt], mein = []; for (let i = 0; i < REG.length; i++) if (S.b[i] === c) mein.push(i);
   if (ROH[k]) {
     const X = warenRunde(S, k), m = q => menge(k, q), F = wBasis().f[k], ganz = foerderung(S, c, k) / 12 * t, L = mein.filter(i => F[i] > 0).map(i => [i, F[i] * (REG[i].o === c ? 1 : .6) * (1 + (k === "nahrung" ? (S.rx?.[i]?.agr || 0) + gxVon(S, i, "agr") : gxVon(S, i, "roh")))]), sum = L.reduce((s, x) => s + x[1], 0) || 1;
-    return { n: ROH[k][0], satz: X.d < 0 ? `Der Vorrat sinkt. Er reicht noch ${reichtText(X.lager / (-X.d / t))}.` : X.d > 0 ? "Der Vorrat wächst." : "Der Vorrat bleibt gleich.", rot: X.d < 0, bestand: m(X.lager), aend: vorz(X.d, m(Math.abs(X.d))), je,
+    return { n: ROH[k][0], satz: X.d < 0 ? `${(q => q === Infinity ? "Der Vorrat sinkt kaum." : q < .05 ? "Der Vorrat ist leer." : `Der Vorrat sinkt. Er reicht ${q > 60 ? "" : "noch "}${reichtText(q)}.`)(rohLage(S, k, X).mon_)}` : X.d > 0 ? "Der Vorrat wächst." : "Der Vorrat bleibt gleich.", rot: X.d < 0, bestand: m(X.lager), aend: vorz(X.d, m(Math.abs(X.d))), je,
       T: [["Kommt dazu", [["Produktion", m(X.P)], ["Importe nach Vertrag", m(X.ein)], ["Zukauf am freien Markt", m(X.mIn)]]], ["Geht weg", [["Verbrauch im Land", m(X.b)], ["Laufende Bauten und Ausbildung", m(X.bau)], ["Exporte nach Vertrag", m(X.aus)], ["Verkauf am freien Markt", m(X.mAus)]]]],
       orte: spitzenOrte(L.map(([i, q]) => [i, q / sum * ganz]), m), ortTitel: "Wichtigste Provinzen", taten: X.B.fehl > X.B.b * .02 ? [`Deckt den Fehlbedarf an ${rohDat(k)}`] : [], waren: k, zu: [] };
   }
