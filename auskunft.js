@@ -73,7 +73,7 @@ function feindOrte(S, L, A) { armStart(S); const O = {}; for (const c of L) for 
 function provinzAntwort(S, t, i, z, A) {
   if (/ (dauert|kostet|kosten|teuer|lange|weit|weg|angreif\w*|erober\w*|einnehm\w*|kaufen|verkaufen|warum|wieso|weshalb) /.test(t)) return null;
   const c = S.ich, r = Math.round, st = n => `${n} ${n === 1 ? "Stufe" : "Stufen"}`, an = i => armVon(S, S.b[i]).filter(a => anLand(a) && a.i === i && (S.b[i] === c || armSichtbar(S, a)));
-  const truppen = L => aufz(Object.entries(L.flatMap(a => a.eh).reduce((o, u) => (o[u.k] = (o[u.k] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} × ${TYP[k].n}`)), auftrag = q => `${q.t === "geb" ? BAUT[q.k].n : q.t === "ein" ? TYP[q.k].n : "Modernisierung"} (${r((q.p || 0) * 100)} %)`;
+  const truppen = L => aufz(Object.entries(L.flatMap(a => a.eh).reduce((o, u) => (o[u.k] = (o[u.k] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} × ${TYP[k].n}`)), auftrag = q => `${q.t === "geb" ? BAUT[q.k].n : q.t === "ein" ? TYP[q.k].n : "Modernisierung"} (${r((q.f || 0) * 100)} %)`;
   regionenStart(S); provinzStart(S); armStart(S);
   if (i != null) {
     const b = S.b[i], ich = b === c, klar = provKlar(S, i), x = regWerte(S, i), n = REG[i].n, unklar = () => A(`${n} gehört zu ${dativ(b)}. Genaueres weißt du erst, wenn du die Provinz aufklärst.`), geb = () => BK.map(k => [k, gebStufe(S, i, k)]).filter(q => q[1] > 0).sort((a, b) => b[1] - a[1]), bes = REG[i].o !== b ? `, eigentlich gehört die Provinz zu ${LAND[REG[i].o] ? dativ(REG[i].o) : "einem anderen Staat"}` : "";
