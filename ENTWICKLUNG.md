@@ -384,6 +384,14 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 79 (2026-12-28, 2-Uhr-Lauf)
+- vertraege.js `PAKT39`, `pakteStart`: Nichtangriffspakte vom Herbst 1939 (Deutschland mit der Sowjetunion, Dänemark, Estland, Lettland je zehn Jahre; Sowjetunion mit Finnland, Estland, Lettland, Litauen, Polen bis Ende 1945). Nur in neuen Partien mit den Grenzen von 1939.
+- `paktKuendigen`: Wer einen Paktpartner angreifen will (wirtschaft.js `weltpolitik`, Bedrohung durch den Spieler in `weltzug`), kündigt erst mit drei Monaten Frist, wie der Spieler. Geschichtliche Ereignisse (`ausGeschichte`) dürfen einen Pakt brechen, das kostet Ansehen bei allen.
+- `folgeSatz` nennt den Bruch eines Pakts vor der Kriegserklärung.
+- Vergleich (werkzeuge/kriege.js, je 11 Partien, 48 Monate): neue Kriege 25 zu 22 (Schweden), 21 zu 18 (Deutschland), 26 zu 19 (Sowjetunion).
+- regeln.js `sparNeulich`: Spartipps nach Runden statt Chronikeinträgen gesperrt (Pull Request 15 von ChatGPT).
+- Prüfung Teil 70.
+
 ## Fassung 78 (2026-12-28, 1-Uhr-Lauf)
 - wortsinn.js: Sätze über fremde, befürchtete oder abzuwehrende Angriffe lösen nie einen eigenen Angriff aus. „Wehrt … ab“ und „Bereitet euch auf … vor“ sichern die Grenze, Warnungen und Proteste bekommen einen Hinweis. Weitere Alltagssätze (Schulden, Wehretat, Reservisten, Schutz von Kindern und Minderheiten, Austritt aus dem Bündnis, Beziehungen abbrechen).
 - rundplan.js `ENDE.nap`: Nichtangriffspakt mit drei Monaten Frist (NAPFRIST) kündigen, ohne Vertragsbruch. Knöpfe zum Beenden für Bündnis, Handelsabkommen und Pakt in der Vertragsübersicht (vertraege.js `vertraegeVon`, Feld text).

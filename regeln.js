@@ -149,7 +149,7 @@ function neuesSpiel(code, regeln = {}) {
   for (const c of ["SVK","EST","LVA","LTU","MNG"]) S.n[c].wieder = 1;
   S.kriege[paar("GER", "POL")] = 1; S.kriege[paar("SVK", "POL")] = 1; S.kriege[paar("CHN", "JPN")] = 1;
   const B = S.n[code].block; for (const c in LAND) if (c !== code) S.bez[c] = B && S.n[c].block === B ? 45 : krieg(S, code, c) ? -70 : 0;
-  besitzNeu(S); verlaufPlanen(S); politikStart(S); wirtschaftStart(S); kabinettStart(S); exStart(S); wuerfeln(S); regionenStart(S); provinzStart(S); weltStart(S); strategieStart(S); armStart(S); if (KOLONIE.includes(code) && !heute) freierStart(S); S.fachOk = 1; statistik(S); chronik(S, "Der Krieg in Europa beginnt. Ab hier schreibst du die Geschichte.", "welt"); return S;
+  besitzNeu(S); verlaufPlanen(S); politikStart(S); wirtschaftStart(S); kabinettStart(S); exStart(S); wuerfeln(S); regionenStart(S); provinzStart(S); weltStart(S); strategieStart(S); armStart(S); if (!heute) pakteStart(S); if (KOLONIE.includes(code) && !heute) freierStart(S); S.fachOk = 1; statistik(S); chronik(S, "Der Krieg in Europa beginnt. Ab hier schreibst du die Geschichte.", "welt"); return S;
 }
 // Beginn mit einem Land, das 1939 nicht unabhängig war: Es ist in dieser Partie von Anfang an frei
 function freierStart(S) {
@@ -191,7 +191,7 @@ function zugang(S, c, i) {                                         // 1 Land, 2 
 const n0 = (S, c) => S.n[c];
 // Länder, die gegen dich in den Krieg eintreten, sobald du b angreifst: Verbündete und Beistandspakte. Dieselben Bedingungen wie in erklaere und vertragKrieg
 const kriegsFolge = (S, b) => krieg(S, S.ich, b) ? [] : Object.keys(LAND).filter(c => c !== S.ich && c !== b && S.n[c].lebt && !krieg(S, c, S.ich) && !verb(S, c, S.ich) && (verb(S, c, b) || schutzGilt(S, c, b) && !S.n[c].exil)).sort((x, y) => S.n[y].heer - S.n[x].heer);
-function folgeSatz(S, b) { const F = kriegsFolge(S, b); if (!F.length) return ""; const R = F.slice(0, 3).map(c => LAND[c].nom); if (F.length > 3) R.push(F.length === 4 ? LAND[F[3]].nom : `${F.length - 3} weitere Länder`); return `Gegen dich ${F.length > 1 || mz(F[0]) ? "treten" : "tritt"} auch ${aufz(R)} in den Krieg ein`; }
+function folgeSatz(S, b) { const F = kriegsFolge(S, b), P = !krieg(S, S.ich, b) && napGilt(S, b) ? "Du brichst den Nichtangriffspakt, das kostet viel Vertrauen" : ""; if (!F.length) return P; const R = F.slice(0, 3).map(c => LAND[c].nom); if (F.length > 3) R.push(F.length === 4 ? LAND[F[3]].nom : `${F.length - 3} weitere Länder`); return `Gegen dich ${F.length > 1 || mz(F[0]) ? "treten" : "tritt"} auch ${aufz(R)} in den Krieg ein${P ? ". " + P : ""}`; }
 function chance(S, c, i, z = zugang(S, c, i), T) {
   if (!z) return 0;
   const v = S.b[i], n = S.n[v]; let a = staerke(S, c) * artFaktor(S, c, true) * versFaktor(S, c, z.von ?? LAND[c].haupt, z.art === 2) * platzFaktor(S, c, z.von ?? LAND[c].haupt) * (1 + (n0(S, c).schub || 0)), d = staerke(S, v) * artFaktor(S, v, false) * versFaktor(S, v, i) * platzFaktor(S, v, i) * wehrBau(S, i) * gelaende(i) * (1 + n.schanze + (S.w?.[v]?.festung || 0)) * (v === S.ich && LAND[v].heer < 40 ? 1.5 : 1);
@@ -251,8 +251,9 @@ function untergang(S, v, L, still) {
 // --- Diplomatie ---
 function erklaere(S, a, b, L, still) {
   if (a === b || krieg(S, a, b) || !S.n[a].lebt || !S.n[b].lebt) return false;
-  if (S.n[a].block && S.n[a].block === S.n[b].block) S.n[a].block = null;
+  const bruch = paktGilt(S, a, b); if (S.n[a].block && S.n[a].block === S.n[b].block) S.n[a].block = null;
   if (a === S.ich) { if (napGilt(S, b)) vertragsbruch(S, b, "den Nichtangriffspakt"); else if (S.handel[b]) vertragsbruch(S, b, "das Handelsabkommen"); merke(S, b, "Du hast uns den Krieg erklärt", -35); gruppen(S, a, GW.krieg, feinde(S, b).some(x => verb(S, x, a)) ? .3 : 1); for (const x of LAND[b].c ? Object.keys(LAND) : []) if (x !== b && x !== a && S.n[x].lebt && km(LAND[x].haupt, LAND[b].haupt) < 1500) merke(S, x, `Du hast ${akk(b)} angegriffen`, -9); delete S.nap[b]; delete S.koop[b]; } else if (b === S.ich) { delete S.nap[a]; delete S.koop[a]; } else gruppen(S, a, GW.krieg, .5);
+  if (a !== S.ich && bruch) { L.meldungen.push({ t: `${gross(LAND[a].nom)} ${mz(a) ? "brechen" : "bricht"} den Nichtangriffspakt mit ${b === S.ich ? "dir" : dativ(b)}. Andere Länder merken sich das.`, w: 2, k: "dipl" }); for (const x in LAND) if (x !== a && x !== b && S.n[x].lebt && !krieg(S, x, b)) verhPlus(S, a, x, -5, `Wir haben den Pakt mit ${dativ(b)} gebrochen`); }
   S.kriege[paar(a, b)] = mon(S) + 1; if (a === S.ich) { S.bez[b] = -80; delete S.handel[b]; } if (b === S.ich) { S.bez[a] = -80; delete S.handel[a]; }
   vertragKrieg(S, a, b, L);
   if (!still) L.meldungen.push({ t: `${gross(LAND[a].nom)} ${a === "USA" || a === "NLD" ? "erklären" : "erklärt"} ${dativ(b)} den Krieg.`, w: 2 });
@@ -455,7 +456,8 @@ const EREIGNIS = [
   [27, "Pazifik", (S, L) => { if (S.ich === "JPN" || S.n.JPN.exil || !S.n.JPN.lebt) return; if (!frei(S, "JPN", "USA", .2)) return; S.n.JPN.schub = .9; erklaere(S, "JPN", "USA", L); for (const c of ["GBR","NLD","AUS","NZL","CAN"]) if (S.n[c].lebt && !verb(S, c, "JPN")) erklaere(S, "JPN", c, L, true); if (S.ich !== "SOV") for (const c of ["SOV","MNG"]) delete S.kriege[paar(c, "JPN")];   // Moskau und Tokio blieben neutral
     if (S.ich !== "USA" && S.n.GBR.lebt && !krieg(S, "USA", "GBR")) S.n.USA.block = S.n.GBR.block; if (S.ich !== "CHN" && S.n.CHN.lebt) S.n.CHN.block = S.n.USA.block || S.n.GBR.block; for (const c of ["GER","ITA"]) if (c !== S.ich && S.n[c].lebt && !S.n[c].exil && verb(S, c, "JPN")) erklaere(S, c, "USA", L); }],
 ];
-const frei = (S, a, b, min = .7) => a !== S.ich && !gebunden(S, a, b) && !S.w[b].abschreck && schutzmacht(S, a) !== b && S.n[a].lebt && S.n[b].lebt && !S.n[a].exil && !krieg(S, a, b) && !verb(S, a, b) && macht(S, a) > (sichtMacht(S, a, b) + (S.vorhaben && verb(S, b, S.ich) && S.vorhaben.some(v => v.bereich === "verteidigung") ? macht(S, S.ich) * .6 : 0)) * min;
+let ausGeschichte = false;   // Was wirklich geschah, brach auch damals bestehende Pakte
+const frei = (S, a, b, min = .7) => a !== S.ich && !(ausGeschichte ? schutzGilt(S, a, b) : gebunden(S, a, b)) && !S.w[b].abschreck && schutzmacht(S, a) !== b && S.n[a].lebt && S.n[b].lebt && !S.n[a].exil && !krieg(S, a, b) && !verb(S, a, b) && macht(S, a) > (sichtMacht(S, a, b) + (S.vorhaben && verb(S, b, S.ich) && S.vorhaben.some(v => v.bereich === "verteidigung") ? macht(S, S.ich) * .6 : 0)) * min;
 const AI_ZIEL = { GER:"DNK NOR NLD BEL FRA POL SVK HUN YUG ROU BGR GRC SUI LTU LVA EST", JPN:"CHN THA TIB FRA NLD", ITA:"ALB GRC YUG EGY TUN FRA", SOV:"FIN EST LVA LTU ROU TUR IRN POL HUN BGR" };
 const FERNE = new Set(["AUS","NZL","ZAF"]);
 const MAECHTE = new Set(["GER","GBR","SOV","USA","FRA","JPN","ITA"]);
@@ -504,7 +506,7 @@ function angriffsListe(S, c) {                                      // Ziele ein
 }
 function weltzug(S, L, dt = 1) {
   eigentum(S); const m = mon(S), ich = S.ich;
-  const hist = S.regeln.verlauf === "historisch"; for (const [t0, name, fn] of EREIGNIS) { const t = hist ? t0 : S.plan[name] ?? -1; if (t >= 0 && m >= t && !S.ereignis[name]) { S.ereignis[name] = 1; if (m <= t + 1) fn(S, L); } }
+  const hist = S.regeln.verlauf === "historisch"; for (const [t0, name, fn] of EREIGNIS) { const t = hist ? t0 : S.plan[name] ?? -1; if (t >= 0 && m >= t && !S.ereignis[name]) { S.ereignis[name] = 1; if (m <= t + 1) { ausGeschichte = true; try { fn(S, L); } finally { ausGeschichte = false; } } } }
   if (!hist) weltpolitik(S, L, dt);
   provinzStart(S); armMonat(S, L, dt); kampfMonat(S, L, dt);     // 3. Bewegung aller Länder zugleich, 4. Gefechte
   gefechteWeiter(S, L, dt);
@@ -523,7 +525,7 @@ function weltzug(S, L, dt = 1) {
   }
   // Wer viele Länder überfällt, macht sich Feinde
   S.drohung = Math.max(0, S.drohung - .7 * dt);
-  if (S.drohung > 14 && Math.random() < S.drohung / 170 * dt) { const g = rangliste(S).map(x => x.c).filter(c => c !== ich && !krieg(S, c, ich) && !verb(S, c, ich) && !napGilt(S, c) && !S.w[ich].abschreck && !S.n[c].exil && S.n[c].heer > 14).slice(0, 5); if (g.length) { const c = g[Math.floor(Math.random() * g.length)]; erklaere(S, c, ich, L, true); L.meldungen.push({ t: `${gross(LAND[c].nom)} ${c === "USA" || c === "NLD" ? "sehen" : "sieht"} in dir eine Bedrohung und ${c === "USA" || c === "NLD" ? "erklären" : "erklärt"} dir den Krieg.`, w: 3 }); S.drohung -= 6; } }
+  if (S.drohung > 14 && Math.random() < S.drohung / 170 * dt) { const g = rangliste(S).map(x => x.c).filter(c => c !== ich && !krieg(S, c, ich) && !verb(S, c, ich) && !(napGilt(S, c) && S.nap[c] <= m + NAPFRIST) && !S.w[ich].abschreck && !S.n[c].exil && S.n[c].heer > 14).slice(0, 5), c = g[Math.floor(Math.random() * g.length)]; if (c && !paktKuendigen(S, c, ich, L)) { erklaere(S, c, ich, L, true); L.meldungen.push({ t: `${gross(LAND[c].nom)} ${c === "USA" || c === "NLD" ? "sehen" : "sieht"} in dir eine Bedrohung und ${c === "USA" || c === "NLD" ? "erklären" : "erklärt"} dir den Krieg.`, w: 3 }); S.drohung -= 6; } }
   // Wachstum
   for (const c in LAND) { const n = S.n[c]; if (!n.lebt) continue; const ind = Math.max(0, industrie(S, c)), F = feinde(S, c).length;
     const { ziel, plus } = heerZiel(S, c, ind, F);
@@ -890,7 +892,11 @@ function antwortOhneKI(S, text) {
 }
 const SCHANZGENUG = .7;                                           // so gut befestigt, dass anderes wichtiger ist. Stellungen verfallen, der Rat kommt dann wieder
 function vorschlaege(S) {                                         // machbar, nicht schon beschlossen und passend zur Kasse. Neben einem stärkeren Nachbarn rät niemand zum Auflösen
-  const bedroht = () => Object.keys(LAND).some(c => c !== S.ich && S.n[c].lebt && !verb(S, S.ich, c) && S.n[c].heer > S.n[S.ich].heer * 1.2 && grenzt(S, S.ich, c)), spar = () => sparTipps(S).filter(x => !(/^Löst /.test(x.t) && (!kasseEng(S) || bedroht())) && !S.chronik.slice(-6).some(q => q.b?.includes(x.t))), L = vorschlaegeRoh(S).filter(x => !ueberfluessig(S, x) && !ratSperre(S, x)); if (S.ich && geldKnapp(S)) L.splice(1, 0, ...spar().filter(x => !L.includes(x.t)).slice(0, L.length < 3 ? 2 : 1).map(x => x.t));
+  // Leere Runden zählen mit, Fragen verbrauchen keine Runde. Für alte Einträge bleiben die letzten sechs Befehle maßgeblich.
+  const letzteBefehle = S.chronik.filter(q => q.n !== 0).slice(-6);
+  const sparNeulich = text => letzteBefehle.some(q =>
+    (q.rn == null || (S.rn ?? RUNDENZAHL(S)) - q.rn <= 6) && q.b?.includes(text));
+  const bedroht = () => Object.keys(LAND).some(c => c !== S.ich && S.n[c].lebt && !verb(S, S.ich, c) && S.n[c].heer > S.n[S.ich].heer * 1.2 && grenzt(S, S.ich, c)), spar = () => sparTipps(S).filter(x => !(/^Löst /.test(x.t) && (!kasseEng(S) || bedroht())) && !sparNeulich(x.t)), L = vorschlaegeRoh(S).filter(x => !ueberfluessig(S, x) && !ratSperre(S, x)); if (S.ich && geldKnapp(S)) L.splice(1, 0, ...spar().filter(x => !L.includes(x.t)).slice(0, L.length < 3 ? 2 : 1).map(x => x.t));
   else if (S.ich && (geldNot(S) || L.length < 3 && S.w[S.ich].gold < haushalt(S, S.ich).ein * .5)) { const x = spar().find(x => !L.includes(x.t) && !/^Beendet /.test(x.t)); if (x) L.splice(2, 0, x.t); }   // im Krieg oder bei leerer Kasse nennt der Stab eine Quelle für das Geld, rüsten bleibt möglich
   if (S.ich && !S.n[S.ich].exil && Object.keys(AMT).some(a => !S.kab?.[a]) && !lenkSperre(S, lenkA("kabfuell"))) L.splice(Math.min(1, L.length), 0, "Besetzt alle freien Ministerien");   // steht rot in der Aufgabenliste, also gehört es auch in den Rat
   if (!L.length) L.push(sparTipps(S)[0]?.t || "Hebt die Moral mit einer Rundfunkrede"); return L.slice(0, 5);   // nie ganz ohne Rat

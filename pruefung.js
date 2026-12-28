@@ -834,6 +834,23 @@ if (teil("60")) {   // Fassung 69: Alltagsbefehle, die bisher etwas anderes ausl
   for (const t of ["Wo fehlt Strom?", "Welche Provinz ist am reichsten?", "Wie werde ich beliebter?", "Welche Länder mögen mich?", "Was macht mein Nachbar?", "Was passiert, wenn ich Frankreich angreife?"]) { const a = g.frageAntwort(S, t); soll(a && a.x.length > 20 && !/undefined|NaN|null/.test(a.x) && a.T.every(b => !g.deute(S, b).unklar), "Keine gute Antwort: " + t + " " + a?.x); }
 }
 if (teil("61")) {   // Fassung 70: Rat und Aufgabenliste widersprechen sich nicht, Projekte im Zeitplan sind keine Aufgabe
+  {
+    const T = g.neuesSpiel("ARG", { schritt: "woche" }), land = T.w.ARG;
+    land.gold = 1;
+    for (const k in land.steuer) land.steuer[k] *= .6;
+    const tipp = g.vorschlaege(T).find(t => g.sparTipps(T).some(x => x.t === t));
+    soll(tipp, "Kein Spartipp zu Beginn");
+    const befehl = { b: tipp, n: 6, rn: 0 };
+    T.chronik.push(befehl);
+    T.rn = 6;
+    for (let i = 0; i < 6; i++) T.chronik.push({ b: "Wie steht der Haushalt?", n: 0, rn: 6 });
+    soll(!g.vorschlaege(T).includes(tipp), "Fragen verkürzen die Sparfrist");
+    T.chronik.length = 1;
+    T.rn++;
+    soll(g.vorschlaege(T).includes(tipp), "Spartipp nach sechs Runden weiter gesperrt");
+    delete befehl.rn;
+    soll(!g.vorschlaege(T).includes(tipp), "Alter Befehl ohne Rundennummer ignoriert");
+  }
   const S = g.neuesSpiel("ARG"), w = S.w.ARG; let n = 0;
   for (let r = 0; r < 30; r++) { const V = g.vorschlaege(S), E = V.slice(0, 3).flatMap(v => g.deute(S, v).aktionen); if (g.geldNot(S) && !g.feinde(S, "ARG").length) { n++; soll(!E.some(a => g.DAUERLAST.has(a.art)), "Rat zu neuen Ausgaben trotz Geldnot: " + V.join(" / ")); } S.chronik.push({ d: "", b: V.join(". "), n: 6, a: 0 }); g.runde(S, E, 6, g.leer()); }
   w.gold = 1; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .6; S.befehle = (S.befehle || 0) + 1; soll(g.geldNot(S) && g.vorschlaege(S).some(v => /^(Erhöht|Senkt|Löst|Beendet)/.test(v)), "Kein Rat zum Sparen bei Geldnot: " + g.vorschlaege(S).join(" / "));
@@ -949,11 +966,20 @@ if (teil("69")) {   // Fassung 78: Sätze über fremde oder befürchtete Angriff
   for (const t of ["Warnt die Sowjetunion vor einem Angriff auf Finnland", "Verurteilt den Angriff auf Finnland", "Beobachtet den Angriff der Sowjetunion auf Finnland", "Protestiert gegen den Einmarsch in Finnland", "Brecht die Beziehungen zu Frankreich ab", "Verschlechtert die Beziehungen zu Schweden"]) { const D = nie(t); soll(D.unklar && D.rat, t + " ohne Hinweis: " + kurz(D)); }
   for (const t of ["Bereitet euch auf einen Angriff aus Frankreich vor", "Wehrt den Angriff aus Frankreich ab", "Verhindert einen Angriff aus Frankreich"]) soll(nie(t).aktionen[0]?.name?.startsWith("arm:grenz"), t);
   for (const [t, re] of [["Startet einen Angriff auf Frankreich", /^angriff/], ["Plant einen Angriff auf Frankreich", /^angriff/], ["Weniger Soldaten", /aufl/], ["Entlasst Soldaten nach Hause", /aufl/], ["Halbiert das Militärbudget", /aufl/], ["Bezahlt die Schulden", /staat:tilg/], ["Baut die Staatsschulden ab", /staat:tilg/], ["Schützt Kinder", /Familienhilfe/], ["Schützt Minderheiten", /Gleiche Rechte/], ["Schützt die Küste", /^verteidigung/], ["Stockt die Ölreserven auf", /^kauf/], ["Tretet aus der Achse aus", /^austritt/]]) soll(re.test(kurz(g.deute(S, t))), t + " falsch verstanden: " + kurz(g.deute(S, t)));
-  soll(g.deute(S, "Brecht den Pakt mit der Sowjetunion").unklar, "Austritt statt Hinweis ohne Pakt");
+  soll(g.deute(S, "Brecht den Pakt mit Frankreich").unklar, "Austritt statt Hinweis ohne Pakt");
   const K = "Kündigt den Nichtangriffspakt mit Schweden"; soll(!g.pruefeListe(S, g.deute(S, K).aktionen)[0].ok, "Kündigung ohne Pakt möglich");
   S.nap = { SWE: g.mon(S) + 30 }; const V = g.vertraegeVon(S).find(x => x.n === "Nichtangriffspakt"); soll(V.text === K, "Knopf zum Kündigen fehlt"); const tr = S.treue, bez = S.bez.SWE;
   soll(kurz(g.deute(S, "Brecht den Pakt mit Schweden")) === "lenk:ende:nap:SWE", "Pakt brechen falsch verstanden"); g.runde(S, g.deute(S, K).aktionen, 6, g.leer());
   soll(g.napGilt(S, "SWE") && S.nap.SWE <= g.mon(S) + 3, "Keine Frist"); soll(S.treue >= tr - 3 && S.bez.SWE < bez, "Wirkung der Kündigung falsch"); soll(!g.vertraegeVon(S).find(x => x.n === "Nichtangriffspakt").text, "Zweimal kündbar"); soll(!g.pruefeListe(S, g.deute(S, K).aktionen)[0].ok, "Zweite Kündigung möglich");
   for (let q = 0; q < 14; q++) g.runde(S, [], 6, g.leer()); soll(!g.napGilt(S, "SWE"), "Pakt endet nicht nach der Frist");
+}
+if (teil("70")) {   // Fassung 79: Nichtangriffspakte von 1939, andere Länder kündigen mit Frist oder brechen sie
+  { const S = g.neuesSpiel("GER", { schritt: "woche" }); for (const c of ["SOV", "DNK", "EST", "LVA"]) soll(g.napGilt(S, c), "Pakt fehlt: " + c); soll(!g.napGilt(S, "POL") && g.paktGilt(S, "SOV", "FIN"), "Pakte zum Start falsch"); soll(S.nap.SOV === 119, "Pakt endet nicht im August 1949");
+    soll(/brichst den Nichtangriffspakt/.test(g.folgeSatz(S, "SOV")) && !/brichst/.test(g.folgeSatz(S, "FRA")), "Folge des Paktbruchs fehlt vor der Kriegserklärung");
+    const L = g.leer(), bez = S.bez.SOV; soll(g.paktKuendigen(S, "SOV", "GER", L), "Kündigung geht nicht"); soll(L.meldungen.some(x => /kündigt den Nichtangriffspakt mit dir/.test(x.t)) && S.bez.SOV < bez, "Kündigung ohne Meldung oder Wirkung"); soll(g.napGilt(S, "SOV") && S.nap.SOV === g.mon(S) + 3, "Frist falsch"); soll(!g.paktKuendigen(S, "SOV", "GER", L), "Doppelt gekündigt");
+    const T = JSON.parse(JSON.stringify(S)); soll(g.napGilt(T, "SOV") && g.paktGilt(T, "SOV", "LTU"), "Pakte überstehen das Laden nicht"); }
+  { const S = g.neuesSpiel("SWE"), L = g.leer(), v = g.vb(S, "GER", "SWE") + S.bez.GER; soll(g.paktGilt(S, "GER", "SOV") && !g.napGilt(S, "SOV"), "Pakt unter anderen fehlt"); g.erklaere(S, "GER", "DNK", L); soll(L.meldungen.some(x => /bricht den Nichtangriffspakt mit Dänemark/.test(x.t)) && !g.paktGilt(S, "GER", "DNK") && g.vb(S, "GER", "SWE") + S.bez.GER < v, "Paktbruch anderer ohne Folgen"); }
+  { const S = g.neuesSpiel("GER", { grenzen: "heute" }); soll(!Object.keys(S.nap || {}).length, "Pakte von 1939 in heutigen Grenzen"); }
+  { const S = g.neuesSpiel("SWE", { verlauf: "historisch" }); let k = false; for (let q = 0; q < 6; q++) { g.runde(S, [], 6, g.leer()); k ||= g.krieg(S, "SOV", "FIN"); } soll(k, "Pakt verhindert den Winterkrieg im historischen Verlauf"); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

@@ -7,6 +7,17 @@ const vertragStart = S => { S.schutz ??= {}; S.napx ??= {}; S.durch ??= {}; S.sa
 const schutzGilt = (S, a, b) => (S.schutz?.[vk(a, b)] || 0) > mon(S), schutzVon = (S, c) => Object.keys(S.schutz || {}).filter(k => S.schutz[k] > mon(S) && k.split("|").includes(c)).map(k => k.split("|").find(x => x !== c)).filter(x => S.n[x]?.lebt);
 const paktGilt = (S, a, b) => a === S.ich ? napGilt(S, b) : b === S.ich ? napGilt(S, a) : (S.napx?.[vk(a, b)] || 0) > mon(S);
 const gebunden = (S, a, b) => paktGilt(S, a, b) || schutzGilt(S, a, b);      // Pakte halten Länder vom Angriff ab
+// Nichtangriffspakte, die im September 1939 galten, Ende in Monaten seit September 1939 (Deutschland: zehn Jahre, Sowjetunion: verlängert bis Ende 1945)
+const PAKT39 = [["GER", "SOV", 119], ["GER", "DNK", 116], ["GER", "EST", 117], ["GER", "LVA", 117], ["SOV", "FIN", 75], ["SOV", "EST", 75], ["SOV", "LVA", 75], ["SOV", "LTU", 75], ["SOV", "POL", 75]];
+const paktSetzen = (S, a, b, bis) => { if (a === S.ich) S.nap[b] = bis; else if (b === S.ich) S.nap[a] = bis; else S.napx[vk(a, b)] = bis; };
+const paktEnde = (S, a, b) => a === S.ich ? S.nap[b] : b === S.ich ? S.nap[a] : S.napx[vk(a, b)];
+function pakteStart(S) { vertragStart(S); for (const [a, b, bis] of PAKT39) if (S.n[a].lebt && S.n[b].lebt && !krieg(S, a, b) && !verb(S, a, b)) paktSetzen(S, a, b, bis); }
+// Andere Länder kündigen mit derselben Frist wie der Spieler, bevor sie angreifen. Wahr, wenn eben gekündigt wurde
+function paktKuendigen(S, c, x, L) {
+  if (!paktGilt(S, c, x) || paktEnde(S, c, x) <= mon(S) + NAPFRIST) return false;
+  paktSetzen(S, c, x, mon(S) + NAPFRIST); verhPlus(S, c, x, -10, "Wir haben den Nichtangriffspakt gekündigt"); const du = x === S.ich;
+  melde(S, L, `${gross(LAND[c].nom)} ${mz(c) ? "kündigen" : "kündigt"} den Nichtangriffspakt mit ${du ? "dir. Er gilt noch drei Monate, sichere bis dahin deine Grenze" : dativ(x)}.`, du ? 3 : MAECHTE.has(c) || MAECHTE.has(x) ? 2 : 1, "dipl", c); return true;
+}
 const sankF = (S, a, b) => { const x = S.sank?.[a + ">" + b]?.s, y = S.sank?.[b + ">" + a]?.s, m = Math.max(x || 0, y || 0); return m === 2 ? .25 : m === 1 ? .6 : 1; };
 // Druck auf ein Land: Anteil der Wirtschaftskraft der Welt, der mitmacht
 function sankDruck(S, c) { let s = 0, g = 0; for (const x in LAND) if (S.n[x].lebt && x !== c) { const b = S.w[x].bip || 0; g += b; const k = S.sank?.[x + ">" + c]; s += k ? b * (k.s === 2 ? 1 : .5) : x === S.ich && S.embargo[c] || c === S.ich && S.embargo[x] ? b * .5 : 0; } return g ? s / g : 0; }
