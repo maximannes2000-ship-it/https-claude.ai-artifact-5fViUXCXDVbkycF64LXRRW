@@ -834,6 +834,23 @@ if (teil("60")) {   // Fassung 69: Alltagsbefehle, die bisher etwas anderes ausl
   for (const t of ["Wo fehlt Strom?", "Welche Provinz ist am reichsten?", "Wie werde ich beliebter?", "Welche Länder mögen mich?", "Was macht mein Nachbar?", "Was passiert, wenn ich Frankreich angreife?"]) { const a = g.frageAntwort(S, t); soll(a && a.x.length > 20 && !/undefined|NaN|null/.test(a.x) && a.T.every(b => !g.deute(S, b).unklar), "Keine gute Antwort: " + t + " " + a?.x); }
 }
 if (teil("61")) {   // Fassung 70: Rat und Aufgabenliste widersprechen sich nicht, Projekte im Zeitplan sind keine Aufgabe
+  {
+    const T = g.neuesSpiel("ARG", { schritt: "woche" }), land = T.w.ARG;
+    land.gold = 1;
+    for (const k in land.steuer) land.steuer[k] *= .6;
+    const tipp = g.vorschlaege(T).find(t => g.sparTipps(T).some(x => x.t === t));
+    soll(tipp, "Kein Spartipp zu Beginn");
+    const befehl = { b: tipp, n: 6, rn: 0 };
+    T.chronik.push(befehl);
+    T.rn = 6;
+    for (let i = 0; i < 6; i++) T.chronik.push({ b: "Wie steht der Haushalt?", n: 0, rn: 6 });
+    soll(!g.vorschlaege(T).includes(tipp), "Fragen verkürzen die Sparfrist");
+    T.chronik.length = 1;
+    T.rn++;
+    soll(g.vorschlaege(T).includes(tipp), "Spartipp nach sechs Runden weiter gesperrt");
+    delete befehl.rn;
+    soll(!g.vorschlaege(T).includes(tipp), "Alter Befehl ohne Rundennummer ignoriert");
+  }
   const S = g.neuesSpiel("ARG"), w = S.w.ARG; let n = 0;
   for (let r = 0; r < 30; r++) { const V = g.vorschlaege(S), E = V.slice(0, 3).flatMap(v => g.deute(S, v).aktionen); if (g.geldNot(S) && !g.feinde(S, "ARG").length) { n++; soll(!E.some(a => g.DAUERLAST.has(a.art)), "Rat zu neuen Ausgaben trotz Geldnot: " + V.join(" / ")); } S.chronik.push({ d: "", b: V.join(". "), n: 6, a: 0 }); g.runde(S, E, 6, g.leer()); }
   w.gold = 1; for (const q of Object.keys(w.steuer)) w.steuer[q] *= .6; S.befehle = (S.befehle || 0) + 1; soll(g.geldNot(S) && g.vorschlaege(S).some(v => /^(Erhöht|Senkt|Löst|Beendet)/.test(v)), "Kein Rat zum Sparen bei Geldnot: " + g.vorschlaege(S).join(" / "));
