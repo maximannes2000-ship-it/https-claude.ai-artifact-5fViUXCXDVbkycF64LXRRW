@@ -22,7 +22,9 @@ function seeMonat(S, L, dt) {
     const jagd = uf / (uf + ge * 1.3 + 2), w = S.w[c], weg = w.tonn * jagd * .012 * dt; S.seeh[c] = +klemm(s / n * (1 - jagd * .35) * (1 - wegVerlust(S, c)), .08, 1).toFixed(3); if (weg > 1e-5) { w.tonn = +(w.tonn - weg).toFixed(4); if (c === S.ich && weg > w.tonn * .006 && !(S.uwarn > mon(S))) { S.uwarn = mon(S) + 6; melde(S, L, `Feindliche U-Boote versenken eigene Frachter. Zerstörer mit dem Auftrag Geleitschutz senken die Verluste.`, 2, "see", c); } } }
 }
 const seeAbgleichN = (S, c) => { const X = S.tr[c], n = S.n[c]; if (X?.s0 == null) return; X.fz = n.flotte = +klemm(X.f0 + (seeWert(S, c) - X.s0) / seeMass(S, c), 0, 3).toFixed(4); };
-const seeText = B => `Seegefecht (${B.o != null ? seeName(SEEN + B.o) : SEEZ[B.z][0]}) gegen ${akk(B.g)}: ${B.sieg ? "Unsere Schiffe behalten die Oberhand" : "Unsere Schiffe müssen ausweichen"}. Verluste: wir ${zahl1(B.vw)}, Gegner ${zahl1(B.vs)} Verbände.`;
+// Auch kleine Verluste mit der Genauigkeit des Gefechtsberichts anzeigen.
+const seeZahl = x => String(Math.round(x * 100) / 100).replace(".", ",");
+const seeText = B => `Seegefecht (${B.o != null ? seeName(SEEN + B.o) : SEEZ[B.z][0]}) gegen ${akk(B.g)}: ${B.sieg ? "Unsere Schiffe behalten die Oberhand" : "Unsere Schiffe müssen ausweichen"}. Verluste: wir ${seeZahl(B.vw)}, Gegner ${seeZahl(B.vs)} Verbände.`;
 // Lufthoheit in einer Region: Anteil der eigenen Seite, null ohne Flieger
 function luftHoheit(S, i, c = S.ich) { let wir = 0, sie = 0; for (const a of S.arm || []) if (a.l && !a.weg && km(a.i, i) < luftWeite(S, a) * 1.2) { const u = a.c === c || verb(S, a.c, c), f = krieg(S, a.c, c); if (!u && !f) continue; let s = 0; for (const x of a.eh) s += ehWert(x) * (x.k === "jagd" ? 1.1 : x.k === "bomb" ? .8 : .1); s *= zustFaktor(a) * flugFaktor(S, a) * (1 - km(a.i, i) / (luftWeite(S, a) * 2.4)); if (u) wir += s; else sie += s; } return wir + sie < .1 ? null : wir / (wir + sie); }
 const hoheitWort = q => q == null ? "keine Flieger in Reichweite" : q > .75 ? "eigene Lufthoheit" : q > .55 ? "leichter Vorteil" : q > .4 ? "umkämpft" : "feindliche Lufthoheit";
