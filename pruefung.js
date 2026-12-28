@@ -1078,6 +1078,12 @@ if (teil("75")) {   // Fassung 84: Fragen zum Antippen passen zur Lage und bekom
 }
 if (teil("76")) {   // Fassung 85: Auskunft über Provinzen und Länder, Städtenamen bleiben nach dem Neuaufbau erhalten
   const S = g.neuesSpiel("GER"), ort = n => g.REG.findIndex(r => r.n === n), fr = (t, X = S) => g.frageAntwort(X, t) || { x: "", T: [] }, sagt = (t, re, X = S) => { const a = fr(t, X); soll(re.test(a.x), t + " → " + a.x); for (const q of a.T) { const d = g.deute(X, q); soll(!d.unklar && d.aktionen.length, t + ": Befehl „" + q + "“"); } };
+  { const T = g.neuesSpiel("GER", { schritt: "woche" });
+    g.fuehreProv(T, g.leer(), { art: "bau", name: "fabrik", ziel: ort("Bayern") });
+    g.wsSchritt(T, g.leer(), g.takt(T));
+    const prozent = Math.round(g.wsVon(T, "GER", "geb")[0].f * 100);
+    soll(prozent > 0 && fr("Was wird in Bayern gebaut?", T).x.includes(`Zivilindustrie (${prozent} %)`), "Provinzauskunft zeigt falschen Baufortschritt");
+  }
   for (const [t, o] of [["Fabrik in München", "Bayern"], ["Truppen in Danzig", "Danzig-Korridor"], ["Kaserne in Breslau", "Schlesien"]]) soll(g.genannt(t).r.includes(ort(o)), t);
   soll(!g.genannt("Umgeht die Maginot-Linie").r.length, "Umgangenes ist kein Ziel");
   sagt("Was gibt es in Bayern?", /^Bayern: .*Zufriedenheit/); sagt("Welche Gebäude stehen in Schlesien?", /Zivilindustrie \(Stufe/); sagt("Was kann ich in München bauen?", /Bauplätze/); sagt("Welche Truppen stehen im Elsass?", /aufklärst|gehört/); sagt("Wem gehört das Elsass?", /zu Frankreich/); sagt("Wie viele Menschen leben in Bayern?", /^In Bayern/);
