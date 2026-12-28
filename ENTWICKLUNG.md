@@ -384,6 +384,13 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 80 (2026-12-28, 3-Uhr-Lauf)
+- wortsinn.js, regeln.js: Sätze berichtigt, die das Gegenteil oder etwas Fremdes auslösten (Geld aus dem Ausland leihen, mehr Rechte, Reparationen im Frieden, Garnison verstärken).
+- auskunft.js: Fragen zu Verträgen, Kosten der Armee, Anzahl je Truppenart, lohnender Forschung, Nutzen eines Gebäudes und unfreundlichen Ländern.
+- vertraege.js `NAKK`: richtiger Fall bei „Kredit an die USA“ und ähnlichen Namen.
+- `beistandKrieg`: Tritt ein Land durch Bündnis oder Beistand in den Krieg ein, endet sein Nichtangriffspakt mit dem Gegner (Pull Request 16 von ChatGPT).
+- Prüfung Teil 71.
+
 ## Fassung 79 (2026-12-28, 2-Uhr-Lauf)
 - vertraege.js `PAKT39`, `pakteStart`: Nichtangriffspakte vom Herbst 1939 (Deutschland mit der Sowjetunion, Dänemark, Estland, Lettland je zehn Jahre; Sowjetunion mit Finnland, Estland, Lettland, Litauen, Polen bis Ende 1945). Nur in neuen Partien mit den Grenzen von 1939.
 - `paktKuendigen`: Wer einen Paktpartner angreifen will (wirtschaft.js `weltpolitik`, Bedrohung durch den Spieler in `weltzug`), kündigt erst mit drei Monaten Frist, wie der Spieler. Geschichtliche Ereignisse (`ausGeschichte`) dürfen einen Pakt brechen, das kostet Ansehen bei allen.

@@ -41,7 +41,8 @@ const PAKT = {
   fproj: { n: (l, k) => `Forschungsprojekt ${RICHT[k] || ""} mit ${l}`, t: (l, k) => `Startet ein gemeinsames Forschungsprojekt für ${RICHT[k] || "Industrie"} mit ${l}` },
   friede: { n: (l, k) => k === "zahl" ? `Frieden mit ${l} gegen Entschädigung` : `Frieden mit ${l} und Reparationen`, t: (l, k) => k === "zahl" ? `Bietet ${l} Frieden und zahlt eine Entschädigung` : `Verlangt von ${l} Frieden und Reparationen` },
 }, istPakt = a => a.art === "strat" && !!PAKT[stTeil(a)[0]];
-const paktLand = (x, c) => c && LAND[c] ? PAKT[x].akk ? akk(c) : dativ(c) : "";
+const NAKK = new Set(["kredit", "hilfe", "hilfeweg", "gabe", "schutzweg", "durchgib", "durchweg"]);   // „Kredit an die USA“, aber „Gebt den USA einen Kredit“
+const paktLand = (x, c, vier) => c && LAND[c] ? PAKT[x].akk || vier ? akk(c) : dativ(c) : "";
 const hilfeQ = (S, a) => { const k = stTeil(a)[1], w = +a.wert; if (w > 0) return w; const s = Math.min((S.w[S.ich].bip || 1) * .002, (S.w[a.ziel]?.bip || 1) * .008); return +Math.max(.05, k === "12" ? s / 5 : s).toPrecision(2); };
 // Hilfslieferung aus dem eigenen Lager. Zwei Monate Vorrat bleiben immer zu Hause
 const gabeFrei = (S, c, k) => Math.max(0, S.w[c].lager[k] - bedarf(S, c, k) / 6), gabeQ = (S, von, an, k, w) => { const frei = gabeFrei(S, von, k); return runde4(w > 0 ? Math.min(w, frei) : Math.min(frei * .5, bedarf(S, an, k) / 6)); };
@@ -90,12 +91,18 @@ function fuehrePakt(S, L, a, note = 6) {
   if (x === "fproj") { if (!will(fprojP(S, c), .61)) return nein(); S.fproj.push({ a: ich, b: c, r: k, f: 0, K: fprojKosten(S, ich, c) }); bezPlus(S, c, 5, "Wir forschen an einem gemeinsamen Projekt"); return { t: `Gemeinsames Forschungsprojekt für ${RICHT[k]} mit ${dativ(c)} gestartet`, ok: 1 }; }
   const p = klemm(friedenP(S, c) + (k === "zahl" ? .2 : -.22), 0, .95); if (!will(p, 0)) return nein(k === "zahl" ? "Das Angebot reicht nicht" : "Reparationen kommen nicht infrage"); frieden(S, ich, c); const v = k === "zahl" ? ich : c, an = v === ich ? c : ich; S.hilfe.push({ von: v, an, q: repBetrag(S, v), bis: m + 24, rep: 1 }); chronik(S, `Frieden mit ${dativ(c)}, ${v === ich ? "du zahlst eine Entschädigung" : "der Gegner zahlt Reparationen"}.`, "dipl", c); return { t: `Frieden mit ${dativ(c)}. ${v === ich ? "Du zahlst" : `${N} ${mz(c) ? "zahlen" : "zahlt"}`} zwei Jahre lang ${fmtGeld(repBetrag(S, v))} im Monat`, ok: 1 };
 }
-const paktName = a => { const [x, k] = stTeil(a); return gross(PAKT[x].n(paktLand(x, a.ziel), k)); }, paktText = (name, c) => { const [x, k] = name.split(":"); return PAKT[x].t(paktLand(x, c), k); };
+const paktName = a => { const [x, k] = stTeil(a); return gross(PAKT[x].n(paktLand(x, a.ziel, NAKK.has(x)), k)); }, paktText = (name, c) => { const [x, k] = name.split(":"); return PAKT[x].t(paktLand(x, c, x === "hilfeweg" || x === "durchweg"), k); };
 
 // --- Ein Angriff löst Beistand aus und beendet Verträge zwischen den Gegnern ---
+// Beim automatischen Kriegseintritt endet der gegenseitige Nichtangriffspakt.
+function beistandKrieg(S, c, a) {
+  S.kriege[paar(c, a)] = mon(S) + 1;
+  if (a === S.ich) delete S.nap?.[c];
+  else delete S.napx?.[vk(c, a)];
+}
 function vertragKrieg(S, a, b, L) {
   vertragStart(S); const ich = S.ich; S.agg[vk(a, b)] = a; if (schutzGilt(S, a, b) && a === ich) vertragsbruch(S, b, "das Verteidigungsbündnis"); for (const o of [S.schutz, S.napx, S.sank]) for (const k of [vk(a, b), a + ">" + b, b + ">" + a]) delete o[k]; delete S.durch[a + ">" + b]; delete S.durch[b + ">" + a]; S.hilfe = S.hilfe.filter(h => !([h.von, h.an].includes(a) && [h.von, h.an].includes(b))); S.fproj = S.fproj.filter(p => !([p.a, p.b].includes(a) && [p.a, p.b].includes(b)));
-  const mit = schutzVon(S, b).filter(c => c !== a && !S.n[c].exil && !krieg(S, c, a) && !verb(S, c, a)); for (const c of mit) if (c === ich) { S.bfall = { a, b, m: mon(S) }; L.meldungen.push({ t: `Beistandsfall: ${gross(LAND[a].nom)} ${mz(a) ? "greifen" : "greift"} ${akk(b)} an. Ihr habt Beistand versprochen.`, w: 3, k: "dipl" }); } else { S.kriege[paar(c, a)] = mon(S) + 1; S.agg[vk(c, a)] = a; if (a === ich) S.bez[c] = -70; }
+  const mit = schutzVon(S, b).filter(c => c !== a && !S.n[c].exil && !krieg(S, c, a) && !verb(S, c, a)); for (const c of mit) if (c === ich) { S.bfall = { a, b, m: mon(S) }; L.meldungen.push({ t: `Beistandsfall: ${gross(LAND[a].nom)} ${mz(a) ? "greifen" : "greift"} ${akk(b)} an. Ihr habt Beistand versprochen.`, w: 3, k: "dipl" }); } else { beistandKrieg(S, c, a); S.agg[vk(c, a)] = a; if (a === ich) S.bez[c] = -70; }
   const M = mit.filter(c => c !== ich); if (M.length) L.meldungen.push({ t: `Der Beistandspakt gilt: ${gross(aufz(M.map(c => LAND[c].nom)))} ${M.length > 1 || mz(M[0]) ? "treten" : "tritt"} für ${akk(b)} in den Krieg ein.`, w: 2, k: "dipl" });
 }
 

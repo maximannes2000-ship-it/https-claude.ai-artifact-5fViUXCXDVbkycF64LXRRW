@@ -979,7 +979,29 @@ if (teil("70")) {   // Fassung 79: Nichtangriffspakte von 1939, andere Länder k
     const L = g.leer(), bez = S.bez.SOV; soll(g.paktKuendigen(S, "SOV", "GER", L), "Kündigung geht nicht"); soll(L.meldungen.some(x => /kündigt den Nichtangriffspakt mit dir/.test(x.t)) && S.bez.SOV < bez, "Kündigung ohne Meldung oder Wirkung"); soll(g.napGilt(S, "SOV") && S.nap.SOV === g.mon(S) + 3, "Frist falsch"); soll(!g.paktKuendigen(S, "SOV", "GER", L), "Doppelt gekündigt");
     const T = JSON.parse(JSON.stringify(S)); soll(g.napGilt(T, "SOV") && g.paktGilt(T, "SOV", "LTU"), "Pakte überstehen das Laden nicht"); }
   { const S = g.neuesSpiel("SWE"), L = g.leer(), v = g.vb(S, "GER", "SWE") + S.bez.GER; soll(g.paktGilt(S, "GER", "SOV") && !g.napGilt(S, "SOV"), "Pakt unter anderen fehlt"); g.erklaere(S, "GER", "DNK", L); soll(L.meldungen.some(x => /bricht den Nichtangriffspakt mit Dänemark/.test(x.t)) && !g.paktGilt(S, "GER", "DNK") && g.vb(S, "GER", "SWE") + S.bez.GER < v, "Paktbruch anderer ohne Folgen"); }
+  for (const ich of ["GER", "SWE"]) {
+    const S = g.neuesSpiel(ich);
+    g.erklaere(S, "GER", "MNG", g.leer());
+    soll(g.krieg(S, "GER", "SOV") && !g.paktGilt(S, "GER", "SOV"), ich + ": Pakt trotz Bündniseintritt");
+    soll(g.paktGilt(S, "GER", "DNK"), "Unbeteiligter Pakt gelöscht");
+    g.schutzAn(S, "SUI", "DNK");
+    g.erklaere(S, "GER", "SUI", g.leer());
+    soll(g.krieg(S, "GER", "DNK") && !g.paktGilt(S, "GER", "DNK"), ich + ": Pakt trotz Beistand");
+  }
+  {
+    const S = g.neuesSpiel("DNK");
+    g.schutzAn(S, "SUI", "DNK");
+    g.erklaere(S, "GER", "SUI", g.leer());
+    soll(S.bfall && !g.krieg(S, "GER", "DNK") && g.napGilt(S, "GER"), "Offene Beistandsfrage beendet den Pakt");
+  }
   { const S = g.neuesSpiel("GER", { grenzen: "heute" }); soll(!Object.keys(S.nap || {}).length, "Pakte von 1939 in heutigen Grenzen"); }
   { const S = g.neuesSpiel("SWE", { verlauf: "historisch" }); let k = false; for (let q = 0; q < 6; q++) { g.runde(S, [], 6, g.leer()); k ||= g.krieg(S, "SOV", "FIN"); } soll(k, "Pakt verhindert den Winterkrieg im historischen Verlauf"); }
+}
+if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen zu Verträgen, Kosten der Armee und Forschung
+  const S = g.neuesSpiel("GER", { schritt: "woche" }), K = t => kurz(g.deute(S, t));
+  for (const [t, re] of [["Leiht Geld von den USA", /^lenk:staat:auf/], ["Leiht 50 Mio. $ von den USA", /^lenk:staat:auf/], ["Nehmt einen Kredit bei den USA auf", /^lenk:staat:auf/], ["Leiht Schweden Geld", /kredit/], ["Gebt den Polen mehr Rechte", /Gleiche Rechte/], ["Stellt die Kämpfe ein", /arm:halt|arm:ab/], ["Beruhigt die Bevölkerung", /^moral/], ["Fangt feindliche Spione", /abwehr/], ["Verstärkt die Garnison in Königsberg", /arm:/]]) soll(re.test(K(t)), t + " falsch verstanden: " + K(t));
+  for (const t of ["Verlangt Reparationen von Schweden", "Verbietet Streiks", "Verstaatlicht die Banken", "Unterdrückt den Widerstand in Königsberg", "Bereitet den Winter vor"]) { const D = g.deute(S, t); soll(D.unklar && D.rat, t + " ohne Hinweis: " + kurz(D)); }
+  soll(/Gewährt der Türkei/.test(g.deute(S, "Verkauft Waffen an die Türkei").rat || ""), "Artikel fehlt bei der Türkei"); soll(g.paktName({ art: "strat", name: "kredit:24", ziel: "USA" }) === "Kredit an die USA" && g.paktText("kredit:24", "USA") === "Gebt den USA einen Kredit", "Fall beim Kredit falsch");
+  for (const [t, re] of [["Welche Pakte habe ich?", /Sowjetunion: Nichtangriffspakt bis August 1949/], ["Wann endet der Pakt mit Dänemark?", /Dänemark: Nichtangriffspakt bis Mai 1949/], ["Mit wem bin ich verbündet?", /Slowakei/], ["Was kostet mich die Armee?", /im Monat.*% deiner Ausgaben/], ["Wie viele Panzer habe ich?", /Panzer/], ["Welche Forschung lohnt sich?", /Am meisten/], ["Was bringt ein Kraftwerk?", /^Kraftwerk: Strom/], ["Wer mag mich nicht?", /Am schlechtesten.*Polen/]]) { const a = g.frageAntwort(S, t); soll(a && re.test(a.x) && !/undefined|NaN/.test(a.x) && a.T.every(b => !g.deute(S, b).unklar), t + " → " + a?.x + " " + a?.T); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
