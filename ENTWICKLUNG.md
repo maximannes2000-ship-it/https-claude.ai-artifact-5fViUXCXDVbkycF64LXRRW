@@ -384,6 +384,14 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 83 (2026-12-28, 6-Uhr-Lauf)
+- provinz.js `wsRate(…, t)` (Pull Request 19 von ChatGPT): In Wochenrunden begrenzt der offene Rest erst die Wochenzahlung. Rundenbudget und Finanzkurve nutzen das, Abbuchung und Monatswerte bleiben gleich.
+- regeln.js `alltag`: „Verlegt die Panzer nach …“, „Sammelt die Truppen in …“ und „Teilt die Armee in … auf“ nehmen den passenden Verband vor Ort. „Trainiert die Truppen“ ist ein Manöver, „Gebt Finnland Geld“ eine Finanzhilfe (war Rückgabe von Gebiet).
+- wortsinn.js: Einen Angriff vorbereiten oder planen löst keinen aus. Hinweise zu Bomben im Frieden, Forschung anhalten, Verwundeten, Kultur, Firmen, Werbung.
+- „Greift mich Frankreich an?“ war ein eigener Angriff und ist jetzt eine Frage.
+- auskunft.js `lageAntwort`: Antworten zu Angriffen, Platz, Datum, Versorgung, Verbänden ohne Befehl, Widerstand, eigenen Provinzen, Stabilität, möglichen Bündnissen, Kriegsende, Technik, fremden Streitkräften. Besiegte Länder werden auch hier erkannt.
+- Prüfung Teil 74.
+
 ## Fassung 82 (2026-12-28, 5-Uhr-Lauf)
 - abschluss.js `geplanteBaukosten` (Pull Request 18 von ChatGPT): Rundenbudget und Finanzkurve rechnen geplante Bauten mit derselben Rate und höchstens bis zum Gesamtpreis.
 - regeln.js `deute`: Ein genannter Ort ist immer das einzige Angriffsziel. Unbekannte Orte und Bauten in fremden Provinzen ergeben einen Hinweis.

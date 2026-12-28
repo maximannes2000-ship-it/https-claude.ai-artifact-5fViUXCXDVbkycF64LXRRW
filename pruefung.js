@@ -965,7 +965,7 @@ if (teil("69")) {   // Fassung 78: Sätze über fremde oder befürchtete Angriff
   const S = g.neuesSpiel("GER", { schritt: "woche" }), nie = t => { const D = g.deute(S, t); soll(!D.aktionen.some(a => a.art === "angriff" || a.art === "krieg"), t + " löst einen Angriff aus: " + kurz(D)); return D; };
   for (const t of ["Warnt die Sowjetunion vor einem Angriff auf Finnland", "Verurteilt den Angriff auf Finnland", "Beobachtet den Angriff der Sowjetunion auf Finnland", "Protestiert gegen den Einmarsch in Finnland", "Brecht die Beziehungen zu Frankreich ab", "Verschlechtert die Beziehungen zu Schweden"]) { const D = nie(t); soll(D.unklar && D.rat, t + " ohne Hinweis: " + kurz(D)); }
   for (const t of ["Bereitet euch auf einen Angriff aus Frankreich vor", "Wehrt den Angriff aus Frankreich ab", "Verhindert einen Angriff aus Frankreich"]) soll(nie(t).aktionen[0]?.name?.startsWith("arm:grenz"), t);
-  for (const [t, re] of [["Startet einen Angriff auf Frankreich", /^angriff/], ["Plant einen Angriff auf Frankreich", /^angriff/], ["Weniger Soldaten", /aufl/], ["Entlasst Soldaten nach Hause", /aufl/], ["Halbiert das Militärbudget", /aufl/], ["Bezahlt die Schulden", /staat:tilg/], ["Baut die Staatsschulden ab", /staat:tilg/], ["Schützt Kinder", /Familienhilfe/], ["Schützt Minderheiten", /Gleiche Rechte/], ["Schützt die Küste", /^verteidigung/], ["Stockt die Ölreserven auf", /^kauf/], ["Tretet aus der Achse aus", /^austritt/]]) soll(re.test(kurz(g.deute(S, t))), t + " falsch verstanden: " + kurz(g.deute(S, t)));
+  for (const [t, re] of [["Startet einen Angriff auf Frankreich", /^angriff/], ["Weniger Soldaten", /aufl/], ["Entlasst Soldaten nach Hause", /aufl/], ["Halbiert das Militärbudget", /aufl/], ["Bezahlt die Schulden", /staat:tilg/], ["Baut die Staatsschulden ab", /staat:tilg/], ["Schützt Kinder", /Familienhilfe/], ["Schützt Minderheiten", /Gleiche Rechte/], ["Schützt die Küste", /^verteidigung/], ["Stockt die Ölreserven auf", /^kauf/], ["Tretet aus der Achse aus", /^austritt/]]) soll(re.test(kurz(g.deute(S, t))), t + " falsch verstanden: " + kurz(g.deute(S, t)));
   soll(g.deute(S, "Brecht den Pakt mit Frankreich").unklar, "Austritt statt Hinweis ohne Pakt");
   const K = "Kündigt den Nichtangriffspakt mit Schweden"; soll(!g.pruefeListe(S, g.deute(S, K).aktionen)[0].ok, "Kündigung ohne Pakt möglich");
   S.nap = { SWE: g.mon(S) + 30 }; const V = g.vertraegeVon(S).find(x => x.n === "Nichtangriffspakt"); soll(V.text === K, "Knopf zum Kündigen fehlt"); const tr = S.treue, bez = S.bez.SWE;
@@ -1012,6 +1012,19 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
   }
 }
 if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen sind keine Befehle, ruhigere Aufgabenliste
+  { const T = g.neuesSpiel("GER", { schritt: "woche" });
+    g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
+    const q = g.wsVon(T, "GER", "gut")[0];
+    q.f = .8; q.bez = q.K * q.f;
+    const H = g.haushaltsPlan(T), F = g.finanzPrognose(T, 4), basis = (H.ein - H.laufend) * H.t;
+    for (let r = 1; r <= 4; r++) {
+      const vor = q.bez;
+      g.wsSchritt(T, g.leer(), H.t);
+      const ist = q.bez - vor;
+      if (r === 1) soll(Math.abs(H.altR - ist) < .001, "Wochenplan viertelt den offenen Rest");
+      soll(Math.abs(basis - F[r].saldo - ist) < .001, "Falsche Produktionskosten in Woche " + r);
+    }
+  }
   {
     const T = g.neuesSpiel("SWE", { schritt: "quartal" }), b = g.bauVorschlaege(T, 1)[0];
     const a = { art: "bau", ziel: b.i, name: b.k, wert: 1 }, P = g.pruefeListe(T, [a]);
@@ -1041,5 +1054,15 @@ if (teil("73")) {   // Fassung 82: genannte Orte und Seegebiete, Sätze mit fals
   for (const [t, re] of [["Macht unser Land unabhängiger vom Öl", /Raffinerie/], ["Zieht Truppen von der Westfront ab", /Hause/], ["Lasst die Flotte im Hafen", /Ohne Befehl/], ["Verdoppelt die Produktion von Flugzeugen", /Jäger/], ["Bittet Frankreich um Waffen", /Finanzhilfe/], ["Senkt die Ausgaben", /./], ["Legt eine Goldreserve an", /Rücklage/], ["Holt Gastarbeiter ins Land", /Grenzen/]]) hin(t, re);
   for (const l of ["CAN", "GER", "SWE", "BRA"]) { const T = l === "GER" ? S : g.neuesSpiel(l); for (const t of ["Verdoppelt die Produktion von Panzern", "Steigert die Produktion von Schiffen", "Bittet Frankreich um Waffen"]) for (const m of (g.deute(T, t).rat || "").matchAll(/„([^„“]+)“/g)) if (/^(Stellt|Baut|Bittet)/.test(m[1])) soll(!g.deute(T, m[1]).unklar, l + ": Beispiel nicht verstanden: " + m[1]); }
   soll(!g.vorschlaege(g.neuesSpiel("CAN")).some(v => /Befestigt die Grenzen/.test(v)), "Kanada soll Grenzen befestigen, obwohl der Feind weit weg ist");
+}
+if (teil("74")) {   // Fassung 83: Verbände am genannten Ort, Vorbereitungen und Fragen sind kein Angriff, neue Antworten
+  const S = g.neuesSpiel("GER"), D = t => g.deute(S, t), ort = n => g.REG.findIndex(r => r.n === n), ruhig = (t, re) => { const x = D(t); soll(x.unklar && x.aktionen.every(a => a.art === "moral") && re.test(x.rat || ""), t + " → " + JSON.stringify(x).slice(0, 200)); }, sagt = (t, re, T = S) => { const a = g.frageAntwort(T, t); soll(a && re.test(a.x) && !/undefined|NaN|null/.test(a.x), t + " → " + a?.x); for (const x of a?.T || []) soll(!g.deute(T, x).unklar, "Vorschlag nicht verstanden: " + x); };
+  const zieh = (t, o, f) => { const x = D(t); soll(!x.unklar && x.aktionen.length && x.aktionen.every(a => { const [, b, id, z] = a.name?.split(":") || []; return b === "zieh" && +z === ort(o) && f(g.findeArm(S, +id)); }), t + " → " + JSON.stringify(x.aktionen).slice(0, 200)); return x.aktionen.length; };
+  const pz = a => a.eh.some(u => ["pz", "mtp", "spz"].includes(u.k)); soll(zieh("Verlegt die Panzer nach Bayern", "Bayern", pz) === 1, "Ein Panzerverband"); soll(zieh("Zieht alle Panzer in Schlesien zusammen", "Schlesien", pz) > 1, "Alle Panzer"); zieh("Sammelt die Truppen in Bayern", "Bayern", a => a);
+  { const a = g.armVon(S, "GER").find(a => !a.f && !a.l && a.eh.length > 2), x = D(`Teilt die Armee in ${g.REG[a.i].n} auf`).aktionen; soll(x.length === 1 && /teil/.test(x[0].name) && g.findeArm(S, +x[0].name.split(":")[2]).i === a.i, "Teilen am Ort " + JSON.stringify(x)); }
+  for (const t of ["Trainiert die Truppen", "Bildet Offiziere aus"]) soll(D(t).aktionen.every(a => a.art === "truppe" && /manoever/.test(a.name)), t); for (const t of ["Gebt Finnland Geld", "Schickt Geld nach Finnland"]) soll(D(t).aktionen.length === 1 && D(t).aktionen[0].name === "hilfe:1" && D(t).aktionen[0].ziel === "FIN", t);
+  ruhig("Bereitet einen Angriff auf Frankreich vor", /Los geht es erst/);  ruhig("Plant einen Angriff auf Frankreich", /Los geht es erst/); ruhig("Plant einen Überfall auf Dänemark", /Los geht es erst/); ruhig("Greift mich Frankreich an?", /./); ruhig("Bombardiert die Häfen in England", /nur im Krieg/); ruhig("Stoppt die Forschung", /Pausieren/); ruhig("Fordert Elsass von Frankreich", /abkaufen/); soll(D("Bereitet euch auf einen Angriff aus Frankreich vor").aktionen[0].name === "arm:grenz:0:FRA", "Verteidigung vorbereiten"); soll(D("Greift Frankreich an").aktionen[0].art === "angriff", "Angriff");
+  for (const l of ["GER", "SWE", "CHN", "BRA"]) { const T = l === "GER" ? S : g.neuesSpiel(l); for (const [t, re] of [["Auf welchem Platz bin ich?", /Platz \d+ von \d+/], ["Welches Jahr haben wir?", /1939/], ["Wo greift mich jemand an?", /Angriff|Niemand/], ["Sind meine Truppen versorgt?", /Nachschub/], ["Welche Truppen haben keinen Befehl?", /Befehl/], ["Wo ist Widerstand?", /Widerstand/], ["Welche Provinzen gehören mir?", /Dir gehör/], ["Wie erhöhe ich die Stabilität?", /Stabilität liegt/], ["Mit wem kann ich ein Bündnis schließen?", /Aussicht/], ["Wann ist der Krieg vorbei?", /Frieden/], ["Gibt es Atombomben?", /erforschen/], ["Was bringt Radar?", /Funkmess/], ["Wie viele Soldaten hat Italien?", /Italien hat .*Platz/], ["Wer regiert mein Land?", /führt/]]) sagt(t, re, T); }
+  sagt("Greift mich Frankreich an?", /Frieden/); { const K = structuredClone(S); K.n.POL.lebt = false; sagt("Wie viele Soldaten hat Polen?", /kein eigener Staat/, K); const F = structuredClone(S); F.kriege["FRA|GER"] = 1; F.gef.push({ i: ort("Bayern"), c: "FRA", v: "GER", p: .4, r: 1, sw: 0 }); sagt("Wer greift mich an?", /Bayern \(Frankreich\)/, F); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
