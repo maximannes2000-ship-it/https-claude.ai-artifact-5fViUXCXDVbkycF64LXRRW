@@ -93,9 +93,15 @@ function fuehrePakt(S, L, a, note = 6) {
 const paktName = a => { const [x, k] = stTeil(a); return gross(PAKT[x].n(paktLand(x, a.ziel), k)); }, paktText = (name, c) => { const [x, k] = name.split(":"); return PAKT[x].t(paktLand(x, c), k); };
 
 // --- Ein Angriff löst Beistand aus und beendet Verträge zwischen den Gegnern ---
+// Beim automatischen Kriegseintritt endet der gegenseitige Nichtangriffspakt.
+function beistandKrieg(S, c, a) {
+  S.kriege[paar(c, a)] = mon(S) + 1;
+  if (a === S.ich) delete S.nap?.[c];
+  else delete S.napx?.[vk(c, a)];
+}
 function vertragKrieg(S, a, b, L) {
   vertragStart(S); const ich = S.ich; S.agg[vk(a, b)] = a; if (schutzGilt(S, a, b) && a === ich) vertragsbruch(S, b, "das Verteidigungsbündnis"); for (const o of [S.schutz, S.napx, S.sank]) for (const k of [vk(a, b), a + ">" + b, b + ">" + a]) delete o[k]; delete S.durch[a + ">" + b]; delete S.durch[b + ">" + a]; S.hilfe = S.hilfe.filter(h => !([h.von, h.an].includes(a) && [h.von, h.an].includes(b))); S.fproj = S.fproj.filter(p => !([p.a, p.b].includes(a) && [p.a, p.b].includes(b)));
-  const mit = schutzVon(S, b).filter(c => c !== a && !S.n[c].exil && !krieg(S, c, a) && !verb(S, c, a)); for (const c of mit) if (c === ich) { S.bfall = { a, b, m: mon(S) }; L.meldungen.push({ t: `Beistandsfall: ${gross(LAND[a].nom)} ${mz(a) ? "greifen" : "greift"} ${akk(b)} an. Ihr habt Beistand versprochen.`, w: 3, k: "dipl" }); } else { S.kriege[paar(c, a)] = mon(S) + 1; S.agg[vk(c, a)] = a; if (a === ich) S.bez[c] = -70; }
+  const mit = schutzVon(S, b).filter(c => c !== a && !S.n[c].exil && !krieg(S, c, a) && !verb(S, c, a)); for (const c of mit) if (c === ich) { S.bfall = { a, b, m: mon(S) }; L.meldungen.push({ t: `Beistandsfall: ${gross(LAND[a].nom)} ${mz(a) ? "greifen" : "greift"} ${akk(b)} an. Ihr habt Beistand versprochen.`, w: 3, k: "dipl" }); } else { beistandKrieg(S, c, a); S.agg[vk(c, a)] = a; if (a === ich) S.bez[c] = -70; }
   const M = mit.filter(c => c !== ich); if (M.length) L.meldungen.push({ t: `Der Beistandspakt gilt: ${gross(aufz(M.map(c => LAND[c].nom)))} ${M.length > 1 || mz(M[0]) ? "treten" : "tritt"} für ${akk(b)} in den Krieg ein.`, w: 2, k: "dipl" });
 }
 
