@@ -590,7 +590,7 @@ function buendeln(L) {
     [/^(.+) schließen ein Handelsabkommen\.(?: .+ fehlt .+\.)?$/, 3, G => [`${G.length} Handelsabkommen zwischen anderen Ländern: ${G.map(([m]) => m[1].replace(/^Die /, "die ").replace(/^Der /, "der ")).join("; ")}.`, G[0][1]]],
     [/^(.+) erreich(?:t|en): (.+)\. Das ist weltweit das erste Mal\.$/, 3, G => [`Zum ersten Mal in der Welt: ${G.map(([m]) => `${m[2]} (${m[1].replace(/^Die /, "")})`).join(", ")}.`, G[0][1]]],
     [/^(.+ (?:nimmt|nehmen) (?!dir |uns ).+) ab\.$/, 3, G => [`An den Fronten: ${G.map(([m]) => m[1].replace(/^(Die|Der|Das) /, x => x.toLowerCase()) + " ab").join("; ")}.`, G[0][1]]],
-    [/^Einseitige Abhängigkeit: (\d+) % deiner Einfuhr von (.+?) kommen aus (.+?)\. (.+)$/, 2, G => [`Einseitige Abhängigkeit bei ${G.length} Waren: ${G.map(([m]) => `${m[2]} zu ${m[1]} % aus ${m[3]}`).join(", ")}. ${G[0][0][4]}`, G[0][1]]],
+    [/^Einseitige Abhängigkeit: (\d+) % deiner Einfuhr von (.+?) kommen aus (.+?)\.( .+)?$/, 2, G => [`Einseitige Abhängigkeit bei ${G.length} Waren: ${G.map(([m]) => `${m[2]} zu ${m[1]} % aus ${m[3]}`).join(", ")}.${G.find(([m]) => m[4])?.[0][4] || ""}`, G[0][1]]],
   ];
   const G = F.map(() => []), wo = L.map(x => { for (let j = 0; j < F.length; j++) { const m = F[j][0].exec(x.t); if (m) { G[j].push([m, x]); return j; } } return -1; }), da = new Set(), o = [];
   L.forEach((x, i) => { const j = wo[i]; if (j < 0 || G[j].length < F[j][1]) return o.push(x); if (da.has(j)) return; da.add(j); const [t, q] = F[j][2](G[j]); o.push({ ...q, t, w: Math.max(...G[j].map(y => y[1].w)) }); }); return o;
