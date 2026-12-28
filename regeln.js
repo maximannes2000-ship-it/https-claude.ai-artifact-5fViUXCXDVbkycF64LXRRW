@@ -724,6 +724,13 @@ function besonderes(S, text) {                                     // Projekte, 
   { const o = orgAusText(S, text); if (o.length) return o; }
   if (/ (stoppt?|beendet?|einstell\w*) | stellt .* ein /.test(t)) { const x = endeAus(S, text); if (x.length) return x; }   // „Stoppt den Verkauf“ ist kein Verkauf
   { const h = handelAus(S, text); if (h.length) return h; }
+  // Eine Baustelle ohne Namen des Gebäudes: alles, was dort gebaut wird
+  { const m = /^ (stoppt|brecht|beendet|pausiert|unterbrecht) (den |die |alle )?(bau|bauten|bauarbeiten|baustellen?|bauprojekte?) (in|bei) .*?( ab)? $/.exec(t);
+    if (m) {
+      const i = regionAus(S, text).find(i => S.b[i] === S.ich), Q = wsVon(S, S.ich).filter(q => q.t === "geb" && q.i === i);
+      if (i != null && Q.length) return Q.map(q => lenkA("ws", /pausiert|unterbrecht/.test(m[1]) ? "pause" : "weg", q.id));
+    }
+  }
   { const x = lenkAus(S, text); if (x.length) return x; }
   { const x = strategieAus(S, text); if (x.length) return x; }
   { const x = provinzAus(S, text); if (x.length) return x; }
@@ -789,8 +796,6 @@ function alltag(S, satz) {
   if (/^ (haltet|behauptet|rettet) \S+.* (um jeden preis|unter allen umstaenden|mit allen mitteln|koste es was es wolle) $/.test(t)) { const i = regionAus(S, s).find(i => S.b[i] === S.ich); if (i != null) return `Schickt alle Truppen nach ${REG[i].n}`; }
   if (/^ (erhoeht|steigert|verbessert|foerdert) (den |die |unsere?n? )?(export|exporte|ausfuhr|ausfuhren|aussenhandel) $/.test(t)) return alltag(S, "Verkauft überschüssige Waren");
   if (/^ (macht|werdet) (das land |unser land |uns |euch )?(reich|reicher|wohlhabend) $/.test(t)) return "Baut die Industrie aus";
-  // Eine Baustelle ohne Namen des Gebäudes: alles, was dort gebaut wird
-  { const m = /^ (stoppt|brecht|beendet|pausiert|unterbrecht) (den |die |alle )?(bau|bauten|bauarbeiten|baustellen?|bauprojekte?) (in|bei) .*?( ab)? $/.exec(t), i = m && regionAus(S, s).find(i => S.b[i] === S.ich), Q = i != null ? [...new Set(wsVon(S, S.ich).filter(q => q.t === "geb" && q.i === i).map(q => q.k))] : []; if (Q.length) return Q.map(k => `${/pausiert|unterbrecht/.test(m[1]) ? "Pausiert" : "Stoppt"} den Bau: ${BAUT[k].n} in ${REG[i].n}`).join(". "); }
   if (/^ (sorgt fuer |wir brauchen |erzeugt |produziert |liefert )?(mehr |genug )(strom|energie|elektrizitaet) $/.test(t)) { const i = bestPlatz(S, "kraft"); return i != null ? bautText("kraft", i) : "Baut ein Kraftwerk"; }
   if (/^ (baut|errichtet) .*atlantikwall /.test(t)) return "Befestigt die Küste";
   if (/^ (kauft|besorgt|beschafft|wir brauchen|wir wollen) /.test(t) && TK.some(k => new RegExp(` ${TYP[k].re.source} `).test(t)) && !land().length && !RK.some(k => t.includes(platt(ROH[k][0])))) return s.replace(/^\s*(Kauft|Besorgt|Beschafft|Wir brauchen|Wir wollen)/i, "Stellt") + " auf";
