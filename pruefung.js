@@ -1003,5 +1003,12 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
   for (const t of ["Verlangt Reparationen von Schweden", "Verbietet Streiks", "Verstaatlicht die Banken", "Unterdrückt den Widerstand in Königsberg", "Bereitet den Winter vor"]) { const D = g.deute(S, t); soll(D.unklar && D.rat, t + " ohne Hinweis: " + kurz(D)); }
   soll(/Gewährt der Türkei/.test(g.deute(S, "Verkauft Waffen an die Türkei").rat || ""), "Artikel fehlt bei der Türkei"); soll(g.paktName({ art: "strat", name: "kredit:24", ziel: "USA" }) === "Kredit an die USA" && g.paktText("kredit:24", "USA") === "Gebt den USA einen Kredit", "Fall beim Kredit falsch");
   for (const [t, re] of [["Welche Pakte habe ich?", /Sowjetunion: Nichtangriffspakt bis August 1949/], ["Wann endet der Pakt mit Dänemark?", /Dänemark: Nichtangriffspakt bis Mai 1949/], ["Mit wem bin ich verbündet?", /Slowakei/], ["Was kostet mich die Armee?", /im Monat.*% deiner Ausgaben/], ["Wie viele Panzer habe ich?", /Panzer/], ["Welche Forschung lohnt sich?", /Am meisten/], ["Was bringt ein Kraftwerk?", /^Kraftwerk: Strom/], ["Wer mag mich nicht?", /Am schlechtesten.*Polen/]]) { const a = g.frageAntwort(S, t); soll(a && re.test(a.x) && !/undefined|NaN/.test(a.x) && a.T.every(b => !g.deute(S, b).unklar), t + " → " + a?.x + " " + a?.T); }
+  // Spezialisierte Einheiten dürfen den Bestand des Grundtyps nicht mitliefern.
+  const bestand = g.armVon(S, "GER").flatMap(a => a.eh);
+  for (const k of ["mot", "mech", "mtp", "spz"]) {
+    const name = g.TYP[k].n, n = bestand.filter(u => u.k === k).length;
+    const antwort = g.frageAntwort(S, `Wie viele ${name} habe ich?`)?.x;
+    soll(antwort === (n ? `Du hast ${n} × ${name}.` : "Davon hast du noch keine Einheit."), `${name} falsch gezählt: ${antwort}`);
+  }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
