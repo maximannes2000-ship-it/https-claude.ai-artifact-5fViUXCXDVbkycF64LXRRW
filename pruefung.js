@@ -921,6 +921,21 @@ if (teil("67")) {   // Fassung 76: Fachkräfte junger Staaten, Rat zu freien Min
   { const S = g.neuesSpiel("SWE", { schritt: "woche" }), t = "Besetzt alle freien Ministerien"; soll(!g.vorschlaege(S).includes(t), "Rat ohne freies Amt"); delete S.kab.wirtschaft; soll(g.vorschlaege(S).slice(0, 3).includes(t), "Freies Amt fehlt im Rat"); g.runde(S, g.deute(S, t).aktionen, 6, g.leer()); soll(S.kab.wirtschaft && !g.vorschlaege(S).includes(t), "Amt nicht besetzt"); }
 }
 if (teil("68")) {   // Fassung 77: Spielen im Exil, Bitten an Verbündete
+  {
+    const T = g.neuesSpiel("POL", { schritt: "woche" });
+    g.projektStart(T, "POL", "bahn", "Eisenbahnnetz");
+    const p = g.projekte(T)[0], rate = g.bauRate(T, p);
+    T.n.POL.exil = true;
+    soll(g.haushaltsPlan(T).bau === 0, "Großprojekt bei Eintritt ins Exil berechnet");
+    g.projektSchritt(T, g.leer(), .25);
+    soll(p.exil && p.bez === 0 && g.haushaltsPlan(T).bau === 0, "Pause im Exil kostet Geld");
+    T.n.POL.exil = false;
+    soll(rate > 0 && g.bauRate(T, p) === rate, "Baurate fehlt bei Rückkehr");
+    g.projektSchritt(T, g.leer(), .25);
+    soll(!p.pause && p.bez > 0, "Großprojekt nach Rückkehr nicht fortgesetzt");
+    p.pause = true;
+    soll(g.bauRate(T, p) === p.kosten * .004, "Manuelle Pause ohne Gebühr");
+  }
   const S = g.neuesSpiel("POL", { schritt: "woche" }), h = g.LAND.POL.haupt, B = g.besitz(S, "POL"), rest = B.filter(i => i !== h && g.istKern(i, "POL")).sort((x, y) => g.gebStufe(S, y, "kaserne") - g.gebStufe(S, x, "kaserne"))[0], zwei = B.filter(i => i !== h && g.istKern(i, "POL")).sort((x, y) => g.gebStufe(S, y, "kaserne") - g.gebStufe(S, x, "kaserne")).slice(0, 2); for (const i of B) if (!zwei.includes(i)) S.b[i] = "GER"; g.pruefeFall(S, "POL", "GER", g.leer()); soll(S.n.POL.exil, "Polen nicht im Exil");
   const A = g.aufgabenDrei(S, [], null).L; soll(/im Exil/.test(A[0].t) && A[0].zu.ort === h, "Exil steht nicht oben: " + A[0].t); soll(!A.some(x => /Forschungs/.test(x.t)), "Forschungsaufgabe im Exil"); const V = g.vorschlaege(S); soll(!V.some(v => /Handelsabkommen|Programm|Projekt|Erforscht/.test(v)), "Unpassender Rat im Exil: " + V.join(" / ")); soll(V.every(v => !g.deute(S, v).unklar), "Rat im Exil unverständlich");
   for (const t of ["Startet das Projekt Eisenbahnnetz", "Erforscht gezielt Präzisionswälzlager"]) soll(g.pruefeListe(S, g.deute(S, t).aktionen).every(p => !p.ok && /Exil/.test(p.grund)), t + " geht im Exil");
@@ -928,5 +943,17 @@ if (teil("68")) {   // Fassung 77: Spielen im Exil, Bitten an Verbündete
   { const L = g.leer(), a = Object.keys(g.LAND).find(c => S.n[c].lebt && !S.n[c].exil && g.verb(S, "POL", c)); soll(a, "Polen ohne Verbündete"); S.b[h] = a; L.wechsel.push({ i: h, alt: "GER", neu: a, von: 0 }); g.befreiung(S, L); soll(S.b[h] === "POL", "Verbündete geben die Hauptstadt nicht zurück"); g.runde(S, [], 6, g.leer()); soll(S.b[h] !== "POL" || !S.n.POL.exil, "Regierung kehrt nicht zurück"); }
   { const T = g.neuesSpiel("POL"); for (const t of ["Bittet Frankreich um einen Angriff auf Deutschland", "Bittet die Verbündeten, Warschau zu befreien", "Fordert Frankreich auf, Deutschland anzugreifen", "Bittet unsere Verbündeten um Hilfe gegen Deutschland", "Bittet Schweden um Truppen"]) { const D = g.deute(T, t); soll(D.unklar && /Verbündete/.test(D.rat || ""), t + " falsch verstanden: " + JSON.stringify(D.aktionen)); }
     for (const [t, a] of [["Bittet Frankreich um Finanzhilfe", "strat"], ["Greift Deutschland an", "angriff"], ["Bietet Deutschland Frieden an", "frieden"]]) soll(g.deute(T, t).aktionen[0]?.art === a, t); }
+}
+if (teil("69")) {   // Fassung 78: Sätze über fremde oder befürchtete Angriffe, Nichtangriffspakte kündigen
+  const S = g.neuesSpiel("GER", { schritt: "woche" }), nie = t => { const D = g.deute(S, t); soll(!D.aktionen.some(a => a.art === "angriff" || a.art === "krieg"), t + " löst einen Angriff aus: " + kurz(D)); return D; };
+  for (const t of ["Warnt die Sowjetunion vor einem Angriff auf Finnland", "Verurteilt den Angriff auf Finnland", "Beobachtet den Angriff der Sowjetunion auf Finnland", "Protestiert gegen den Einmarsch in Finnland", "Brecht die Beziehungen zu Frankreich ab", "Verschlechtert die Beziehungen zu Schweden"]) { const D = nie(t); soll(D.unklar && D.rat, t + " ohne Hinweis: " + kurz(D)); }
+  for (const t of ["Bereitet euch auf einen Angriff aus Frankreich vor", "Wehrt den Angriff aus Frankreich ab", "Verhindert einen Angriff aus Frankreich"]) soll(nie(t).aktionen[0]?.name?.startsWith("arm:grenz"), t);
+  for (const [t, re] of [["Startet einen Angriff auf Frankreich", /^angriff/], ["Plant einen Angriff auf Frankreich", /^angriff/], ["Weniger Soldaten", /aufl/], ["Entlasst Soldaten nach Hause", /aufl/], ["Halbiert das Militärbudget", /aufl/], ["Bezahlt die Schulden", /staat:tilg/], ["Baut die Staatsschulden ab", /staat:tilg/], ["Schützt Kinder", /Familienhilfe/], ["Schützt Minderheiten", /Gleiche Rechte/], ["Schützt die Küste", /^verteidigung/], ["Stockt die Ölreserven auf", /^kauf/], ["Tretet aus der Achse aus", /^austritt/]]) soll(re.test(kurz(g.deute(S, t))), t + " falsch verstanden: " + kurz(g.deute(S, t)));
+  soll(g.deute(S, "Brecht den Pakt mit der Sowjetunion").unklar, "Austritt statt Hinweis ohne Pakt");
+  const K = "Kündigt den Nichtangriffspakt mit Schweden"; soll(!g.pruefeListe(S, g.deute(S, K).aktionen)[0].ok, "Kündigung ohne Pakt möglich");
+  S.nap = { SWE: g.mon(S) + 30 }; const V = g.vertraegeVon(S).find(x => x.n === "Nichtangriffspakt"); soll(V.text === K, "Knopf zum Kündigen fehlt"); const tr = S.treue, bez = S.bez.SWE;
+  soll(kurz(g.deute(S, "Brecht den Pakt mit Schweden")) === "lenk:ende:nap:SWE", "Pakt brechen falsch verstanden"); g.runde(S, g.deute(S, K).aktionen, 6, g.leer());
+  soll(g.napGilt(S, "SWE") && S.nap.SWE <= g.mon(S) + 3, "Keine Frist"); soll(S.treue >= tr - 3 && S.bez.SWE < bez, "Wirkung der Kündigung falsch"); soll(!g.vertraegeVon(S).find(x => x.n === "Nichtangriffspakt").text, "Zweimal kündbar"); soll(!g.pruefeListe(S, g.deute(S, K).aktionen)[0].ok, "Zweite Kündigung möglich");
+  for (let q = 0; q < 14; q++) g.runde(S, [], 6, g.leer()); soll(!g.napGilt(S, "SWE"), "Pakt endet nicht nach der Frist");
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

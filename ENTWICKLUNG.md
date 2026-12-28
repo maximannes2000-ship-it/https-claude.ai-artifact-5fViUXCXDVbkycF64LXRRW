@@ -384,6 +384,12 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 78 (2026-12-28, 1-Uhr-Lauf)
+- wortsinn.js: Sätze über fremde, befürchtete oder abzuwehrende Angriffe lösen nie einen eigenen Angriff aus. „Wehrt … ab“ und „Bereitet euch auf … vor“ sichern die Grenze, Warnungen und Proteste bekommen einen Hinweis. Weitere Alltagssätze (Schulden, Wehretat, Reservisten, Schutz von Kindern und Minderheiten, Austritt aus dem Bündnis, Beziehungen abbrechen).
+- rundplan.js `ENDE.nap`: Nichtangriffspakt mit drei Monaten Frist (NAPFRIST) kündigen, ohne Vertragsbruch. Knöpfe zum Beenden für Bündnis, Handelsabkommen und Pakt in der Vertragsübersicht (vertraege.js `vertraegeVon`, Feld text).
+- abschluss.js `bauRate`: Großprojekte im Exil kosten in der Vorschau nichts (Pull Request 14 von ChatGPT).
+- Prüfung Teil 69.
+
 ## Fassung 77 (2026-12-28, 0-Uhr-Lauf)
 - Spielen im Exil (typisch Polen nach etwa zehn Wochen): Bisher löschte `wsSchritt` jede Runde still alle Aufträge, Großprojekte verschwanden, und der Stab riet zu Handelsabkommen. Jetzt laufen Bau, Ausbildung und Fertigung in gehaltenen Provinzen weiter, für alle Länder gleich. Großprojekte des Spielers pausieren (`p.exil`) und laufen nach der Rückkehr weiter. Forschung und neue Großprojekte sperrt `erledigt` mit Begründung.
 - `befreiung`: Verbündete geben auch dem Spieler im Exil befreites Kernland zurück. Vorher behielten sie es.
