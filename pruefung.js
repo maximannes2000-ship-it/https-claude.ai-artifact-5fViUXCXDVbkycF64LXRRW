@@ -1012,6 +1012,16 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
   }
 }
 if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen sind keine Befehle, ruhigere Aufgabenliste
+  {
+    const T = g.neuesSpiel("SWE", { schritt: "quartal" }), b = g.bauVorschlaege(T, 1)[0];
+    const a = { art: "bau", ziel: b.i, name: b.k, wert: 1 }, P = g.pruefeListe(T, [a]);
+    const H = g.haushaltsPlan(T, P), vor = JSON.stringify(P), F = g.finanzPrognose(T, 12, P);
+    soll(P[0].ok && Math.abs(F[1].saldo - H.runde) < .001, "Geplanter Bau im ersten Quartal zu teuer");
+    const kosten = F.slice(1).reduce((s, f) => s + (H.ein - H.laufend) * H.t - f.saldo, 0);
+    soll(Math.abs(kosten - g.provGeld(T, a).K) < .001 && JSON.stringify(P) === vor, "Bau mehrfach berechnet oder Plan verändert");
+    const D = g.pruefeListe(T, [{ art: "gut", name: "kons", wert: 2, endlos: 1 }]), G = g.haushaltsPlan(T, D);
+    soll(G.bauNeu > 0 && g.finanzPrognose(T, 12, D).slice(1).every(f => Math.abs(f.saldo - G.runde) < .001), "Dauerauftrag im Finanzplan vorzeitig beendet");
+  }
   for (const l of ["ROU", "SWE"]) { const S = g.neuesSpiel(l, { schritt: "quartal" }), A = ["Baut 3 Kasernen", "Startet das Projekt: Industriegebiet"].flatMap(x => g.deute(S, x).aktionen), P = g.pruefeListe(S, A), H = g.haushaltsPlan(S, P), voll = P.filter(q => q.ok && q.a.art === "bau").reduce((s, q) => s + g.provGeld(S, q.a).K, 0);
     soll(voll > 0 && H.neuR <= H.bauNeu * 3 + 1e-9, l + ": Neubau zu teuer"); const v = S.w[l].gold - S.w[l].schuld; g.runde(S, A, 6, g.leer()); const ist = S.w[l].gold - S.w[l].schuld - v; soll(Math.abs(H.runde - ist) < H.ein * 3 * .12, `${l}: Vorschau ${H.runde.toFixed(1)}, Runde ${ist.toFixed(1)}`);
     const q = g.wsVon(S, l, "geb")[0] || g.wsAuf(S, l, { t: "geb", k: "strasse", i: g.LAND[l].haupt, K: 9, d: 2 }); q.f = .95; q.bez = q.K * .95; const F = g.finanzPrognose(S, 1), H2 = g.haushaltsPlan(S); soll(Math.abs(F[1].saldo - H2.runde) < 1e-6, `${l}: Seite und Kurve verschieden`); soll(H2.altR < H2.bauAlt * 3 + 1e-9 && H2.runde >= H2.monat * 3 - 1e-9, l + ": offener Rest nicht beachtet"); }
@@ -1021,5 +1031,15 @@ if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen s
   { const K = structuredClone(S); K.n.SVK.lebt = false; soll(/kein eigener Staat/.test(g.frageAntwort(K, "Wie stark ist die Slowakei?")?.x || ""), "Besiegtes Land"); }
   const frei = x => g.aufgaben(x, []).some(q => /Kasernen/.test(q.t)); { const K = g.neuesSpiel("MEX"); for (const x in K.bez) K.bez[x] = 20; soll(!frei(K), "Kasernen ohne Gefahr gemeldet"); for (const x in K.bez) K.bez[x] = -40; soll(frei(K), "Kasernen trotz Gefahr nicht gemeldet"); }
   { const K = g.neuesSpiel("SWE"); K.bez.CHN = 60; const F = structuredClone(K); F.kriege = {}; soll(g.bitteP(K, "CHN") < g.bitteP(F, "CHN") - .15, "China gibt im eigenen Krieg so viel wie im Frieden"); }
+}
+if (teil("73")) {   // Fassung 82: genannte Orte und Seegebiete, Sätze mit falscher Wirkung
+  const S = g.neuesSpiel("GER"), D = t => g.deute(S, t), n = i => g.REG[i]?.n, eins = (t, f) => { const x = D(t); soll(!x.unklar && x.aktionen.length === 1 && f(x.aktionen[0]), t + " → " + JSON.stringify(x).slice(0, 200)); }, hin = (t, re) => { const x = D(t); soll(x.unklar && re.test(x.rat || "") && !/undefined|NaN/.test(x.rat), t + " → " + JSON.stringify(x).slice(0, 200)); };
+  for (const [t, o] of [["Greift Wiborg an", "Karelien"], ["Greift Suez an", "Sueskanal"], ["Erobert Calais", "Nordfrankreich"], ["Greift Warschau an", "Warschau"]]) eins(t, a => a.art === "angriff" && n(a.ziel) === o);
+  hin("Greift Foostadt an", /kennt der Stab nicht/); hin("Greift Berlin an", /gehört dir schon/); hin("Baut in Calais einen Hafen", /gehört dir nicht/); soll(D("Greift an").aktionen.every(a => a.art === "angriff") && D("Greift Polen an").aktionen.length > 1, "Allgemeiner Angriff");
+  const zone = a => g.MEER.zonen[+a.name.split(":")[3] - 1000]?.[0] || ""; for (const [t, re] of [["Schickt die Flotte in die Nordsee", /Nordsee|Deutsche Bucht/], ["Schickt die Flotte in den Ärmelkanal", /^Ärmelkanal/], ["Schickt die Flotte in die Biskaya", /^Biskaya/]]) eins(t, a => a.art === "lenk" && re.test(zone(a)));
+  eins("Beobachtet die sowjetischen Truppen", a => a.name === "netz" && a.ziel === "SOV"); eins("Schickt Spione nach London", a => a.name === "netz" && a.ziel === "GBR"); eins("Reist nach Moskau", a => a.art === "beziehung" && a.ziel === "SOV"); eins("Baut Radar an der Nordsee", a => /funk/.test(a.name)); eins("Gebt den Bauern Geld", a => a.name === "hof"); soll(D("Modernisiert die Flotte").aktionen.every(a => a.art === "truppe" && /^mod:/.test(a.name)), "Flotte modernisieren"); soll(D("Modernisiert die Luftwaffe").aktionen.every(a => a.art === "truppe" && /^mod:/.test(a.name)), "Luftwaffe modernisieren");
+  for (const [t, re] of [["Macht unser Land unabhängiger vom Öl", /Raffinerie/], ["Zieht Truppen von der Westfront ab", /Hause/], ["Lasst die Flotte im Hafen", /Ohne Befehl/], ["Verdoppelt die Produktion von Flugzeugen", /Jäger/], ["Bittet Frankreich um Waffen", /Finanzhilfe/], ["Senkt die Ausgaben", /./], ["Legt eine Goldreserve an", /Rücklage/], ["Holt Gastarbeiter ins Land", /Grenzen/]]) hin(t, re);
+  for (const l of ["CAN", "GER", "SWE", "BRA"]) { const T = l === "GER" ? S : g.neuesSpiel(l); for (const t of ["Verdoppelt die Produktion von Panzern", "Steigert die Produktion von Schiffen", "Bittet Frankreich um Waffen"]) for (const m of (g.deute(T, t).rat || "").matchAll(/„([^„“]+)“/g)) if (/^(Stellt|Baut|Bittet)/.test(m[1])) soll(!g.deute(T, m[1]).unklar, l + ": Beispiel nicht verstanden: " + m[1]); }
+  soll(!g.vorschlaege(g.neuesSpiel("CAN")).some(v => /Befestigt die Grenzen/.test(v)), "Kanada soll Grenzen befestigen, obwohl der Feind weit weg ist");
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

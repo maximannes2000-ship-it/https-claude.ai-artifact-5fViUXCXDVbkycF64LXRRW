@@ -30,9 +30,14 @@ const FUEHR = {
 // Seegebiet im Text: „ins Mittelmeer“, „in die Nordsee“. Ziel ist der nächste offene Hafen dort
 const SEERE = { nord: /nordsee|aermelkanal/, ost: /ostsee/, eis: /nordmeer|eismeer/, atl: /nordatlantik/, kar: /karibik/, suda: /suedatlantik/, schw: /schwarze\w* meer/, ind: /indische\w* ozean/, sudc: /suedchinesische\w* meer/, jap: /japanische\w* meer|gelbe\w* meer/, pazn: /nordpazifik/, pazs: /suedpazifik/, pazo: /ostpazifik/ };
 function seeZiel(S, t) { if (/mittelmeer/.test(t)) return /westliche/.test(t) ? ["mitw"] : /oestliche/.test(t) ? ["mito"] : ["mitw", "mito"]; if (/ (pazifik|pazifischen ozean) /.test(t)) return ["pazn", "pazs", "pazo"]; if (/ (atlantik|atlantischen ozean) /.test(t)) return ["atl", "suda"]; const z = Object.keys(SEERE).find(k => SEERE[k].test(t)); return z ? [z] : []; }
+// Ein genannter Name zählt vor dem ganzen Seegebiet: „Nordsee“ meint nicht das Kattegat, „Biskaya“ gehört nicht nur zum Atlantik
+function seeZonen(t) {
+  const L = MEER.zonen.map((x, q) => [platt(x[0]).trim().replace(/^vor /, "vor "), q]), genau = L.filter(([n]) => t.includes(` ${n} `)); if (genau.length) return genau.map(x => x[1]);
+  return /nordsee/.test(t) ? L.filter(([n]) => /nordsee|deutsche bucht/.test(n)).map(x => x[1]) : null;
+}
 function seeAus(S, t, V) {
-  const Z = seeZiel(S, t), F = V.filter(a => a.f).length ? V.filter(a => a.f) : armVon(S, S.ich, 1).sort((a, b) => armStark(b) - armStark(a)).slice(0, 1); if (!Z.length || !F.length) return [];
-  return F.flatMap(a => { if (Z.includes(gebietVon(a)) && !a.weg) return [armA("auf", a.id, "see")]; const D = pfad(S, a, null); let b = -1, w = 1e8, fern = -1; MEER.zonen.forEach((x, q) => { if (Z.includes(x[1])) { if (fern < 0) fern = SEEN + q; if (D[SEEN + q] < w) { w = D[SEEN + q]; b = SEEN + q; } } }); const z = b >= 0 ? b : fern; return z >= 0 ? [armA("zieh", a.id, z)] : []; });
+  const Q = seeZonen(t), Z = Q ? [...new Set(Q.map(q => MEER.zonen[q][1]))] : seeZiel(S, t), F = V.filter(a => a.f).length ? V.filter(a => a.f) : armVon(S, S.ich, 1).sort((a, b) => armStark(b) - armStark(a)).slice(0, 1); if (!Z.length || !F.length) return [];
+  return F.flatMap(a => { if (!Q && Z.includes(gebietVon(a)) && !a.weg) return [armA("auf", a.id, "see")]; const D = pfad(S, a, null); let b = -1, w = 1e8, fern = -1; MEER.zonen.forEach((x, q) => { if (Q ? Q.includes(q) : Z.includes(x[1])) { if (fern < 0) fern = SEEN + q; if (D[SEEN + q] < w) { w = D[SEEN + q]; b = SEEN + q; } } }); const z = b >= 0 ? b : fern; return z >= 0 ? [armA("zieh", a.id, z)] : []; });
 }
 const textArt = t => / (flotten?|flottillen?) /.test(t) ? 1 : / (luftflotten?|(?:flug)?geschwader) /.test(t) ? 2 : 0;
 function verbandAus(S, t) {                                        // „3. Armee“, „1. und 2. Flotte“ oder ein eigener Name

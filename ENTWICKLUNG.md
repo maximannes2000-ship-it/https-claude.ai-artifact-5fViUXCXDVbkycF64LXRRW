@@ -384,6 +384,15 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 82 (2026-12-28, 5-Uhr-Lauf)
+- abschluss.js `geplanteBaukosten` (Pull Request 18 von ChatGPT): Rundenbudget und Finanzkurve rechnen geplante Bauten mit derselben Rate und höchstens bis zum Gesamtpreis.
+- regeln.js `deute`: Ein genannter Ort ist immer das einzige Angriffsziel. Unbekannte Orte und Bauten in fremden Provinzen ergeben einen Hinweis.
+- fuehrung.js `seeZonen`: Genannte Seegebiete gehen vor der ganzen Seeregion („Nordsee“ ist nicht mehr das Kattegat).
+- regionen.js: weitere Städte (Calais, Suez, Dover, Verdun …), „gebt“ und „stürmt“ als Ortswörter.
+- wortsinn.js und `alltag`: weitere Alltagssätze berichtigt. „Unabhängiger vom Öl“ trat aus dem Bündnis aus, „Beobachtet die sowjetischen Truppen“ stellte Truppen auf.
+- Der Stab rät nur zu Befestigungen, wenn ein starker Gegner angrenzt oder nah ist.
+- Prüfung Teil 73.
+
 ## Fassung 81 (2026-12-28, 4-Uhr-Lauf)
 - abschluss.js `bauFaellig`, `projektFaellig`: `haushaltsPlan` rechnet laufende und neue Bauten je Runde höchstens mit dem offenen Rest (`altR`, `neuR`, `runde`). `bau`, `bauAlt`, `bauNeu` und `monat` bleiben volle Monatsraten. Die Prognose (`finanzPrognose`) beendet auch Großprojekte, sobald sie bezahlt sind.
 - auskunft.js: Antworten zu Bezugsquellen, größten Erzeugern, Aus- und Einfuhr, Kriegen der Welt, Wetter, einzelnen Ministern, lohnenden Bauten, Begriffen und besiegten Ländern. Pull Request 17 von ChatGPT (Truppentypen getrennt zählen).
