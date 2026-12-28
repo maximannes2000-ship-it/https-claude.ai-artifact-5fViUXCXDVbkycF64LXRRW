@@ -1078,6 +1078,12 @@ if (teil("75")) {   // Fassung 84: Fragen zum Antippen passen zur Lage und bekom
 }
 if (teil("76")) {   // Fassung 85: Auskunft über Provinzen und Länder, Städtenamen bleiben nach dem Neuaufbau erhalten
   const S = g.neuesSpiel("GER"), ort = n => g.REG.findIndex(r => r.n === n), fr = (t, X = S) => g.frageAntwort(X, t) || { x: "", T: [] }, sagt = (t, re, X = S) => { const a = fr(t, X); soll(re.test(a.x), t + " → " + a.x); for (const q of a.T) { const d = g.deute(X, q); soll(!d.unklar && d.aktionen.length, t + ": Befehl „" + q + "“"); } };
+  { const T = g.neuesSpiel("GER", { schritt: "woche" });
+    g.fuehreProv(T, g.leer(), { art: "bau", name: "fabrik", ziel: ort("Bayern") });
+    g.wsSchritt(T, g.leer(), g.takt(T));
+    const prozent = Math.round(g.wsVon(T, "GER", "geb")[0].f * 100);
+    soll(prozent > 0 && fr("Was wird in Bayern gebaut?", T).x.includes(`Zivilindustrie (${prozent} %)`), "Provinzauskunft zeigt falschen Baufortschritt");
+  }
   for (const [t, o] of [["Fabrik in München", "Bayern"], ["Truppen in Danzig", "Danzig-Korridor"], ["Kaserne in Breslau", "Schlesien"]]) soll(g.genannt(t).r.includes(ort(o)), t);
   soll(!g.genannt("Umgeht die Maginot-Linie").r.length, "Umgangenes ist kein Ziel");
   sagt("Was gibt es in Bayern?", /^Bayern: .*Zufriedenheit/); sagt("Welche Gebäude stehen in Schlesien?", /Zivilindustrie \(Stufe/); sagt("Was kann ich in München bauen?", /Bauplätze/); sagt("Welche Truppen stehen im Elsass?", /aufklärst|gehört/); sagt("Wem gehört das Elsass?", /zu Frankreich/); sagt("Wie viele Menschen leben in Bayern?", /^In Bayern/);
@@ -1088,5 +1094,13 @@ if (teil("76")) {   // Fassung 85: Auskunft über Provinzen und Länder, Städte
   { const i = ort("Bayern"); for (const l of ["CHN", "BRA"]) { const T = g.neuesSpiel(l); if (!g.provKlar(T, i)) soll(!/ × /.test(fr("Welche Truppen stehen in Bayern?", T).x), l + " sieht verborgene Truppen"); } }
   for (const l of ["POL", "CHN", "SWE", "JPN", "BRA", "GBR"]) { const T = g.neuesSpiel(l); for (const t of ["Wo sind meine schwachen Stellen?", "Wo soll ich bauen?", "Wo sind meine Schiffe?", "Welche Provinzen sind besetzt?", "Wo ist noch Platz zum Bauen?", "Welche Provinz ist die größte?", "Wo stehen meine Kasernen?", "Wo ist mein stärkster Verband?", "Wo sind feindliche Truppen?"]) { sagt(t, /\S/, T); soll(!/undefined|NaN|null/.test(fr(t, T).x), l + " " + t); } }
   for (const f of ["provinzfenster.js", "berater.js", "ansichten.js"]) soll(!/Alle Regionen|"Regionen"/.test(require("fs").readFileSync(__dirname + "/" + f, "utf8")), f + ": Region und Provinz gemischt");
+}
+if (teil("77")) {   // Fassung 86: Zählwörter vor Truppen, Baustellen nach Ort, Hinweise statt falscher Taten, neue Antworten
+  const S = g.neuesSpiel("GER"), ort = n => g.REG.findIndex(r => r.n === n), D = (t, X = S) => g.deute(X, t), hin = (t, re, X = S) => { const x = D(t, X); soll(x.unklar && re.test(x.rat || ""), t + " → " + JSON.stringify(x).slice(0, 200)); };
+  for (const [t, k, n] of [["Bildet zwei Divisionen Infanterie aus", "inf", 2], ["Bildet 3 Divisionen Infanterie aus", "inf", 3], ["Stellt drei Divisionen Panzer auf", "pz", 3], ["Baut zwei Geschwader Jäger", "jaeg", 2], ["Bildet zwei Infanteriedivisionen aus", "inf", 2], ["Bildet zwei Divisionen Infanterie in Bayern aus", "inf", 2]]) { const a = D(t).aktionen; soll(a.length === 1 && a[0].art === "truppe" && a[0].wert === n && (k === "jaeg" || a[0].name.split(":")[0] === k), t + " → " + JSON.stringify(a)); }
+  { const T = g.neuesSpiel("GER"); g.fuehreProv(T, g.leer(), { art: "bau", name: "fabrik", ziel: ort("Bayern") }); const st = D("Stoppt den Bau in Bayern", T).aktionen, pa = D("Pausiert den Bau in Bayern", T).aktionen; soll(st.length === 1 && st[0].art === "lenk" && !/nichts/.test(st[0].name) && JSON.stringify(st) !== JSON.stringify(pa), "Baustelle stoppen " + JSON.stringify([st, pa])); hin("Stoppt den Bau in Schlesien", /nichts gebaut/, T); }
+  { const a = D("Schickt Panzer an die Grenze zu Frankreich").aktionen, z = +a[0]?.name.split(":")[3]; soll(a.length === 1 && /^arm:zieh/.test(a[0].name) && g.REG[z].nb.some(j => S.b[j] === "FRA"), "Panzer an die Grenze " + JSON.stringify(a)); }
+  soll(D("Wir brauchen mehr Strom").aktionen.some(a => a.name === "kraft"), "Mehr Strom"); hin("Sprengt die Brücken", /zerstören/); hin("Baut in jeder Provinz eine Kaserne", /3 besten/); hin("Verkauft Kaffee an die USA", /nicht einzeln/); hin("Kapituliert", /Krieg/);
+  for (const l of ["GER", "POL", "CHN", "BRA", "SWE"]) { const T = l === "GER" ? S : g.neuesSpiel(l); for (const [t, re] of [["Wer hilft mir?", /./], ["Kann ich den Krieg gewinnen?", ["POL", "CHN"].includes(l) ? /als du/ : /./], ["Wer ist mein bester Handelspartner?", /handelst/], ["Welche Rohstoffe habe ich?", /förder/], ["Lohnt sich eine Fabrik?", /Staatskasse/], ["Wie wächst meine Wirtschaft?", /im Jahr/]]) { const a = g.frageAntwort(T, t); soll(a && re.test(a.x) && !/undefined|NaN|Infinity/.test(a.x), l + " " + t + " → " + a?.x); for (const q of a?.T || []) { const d = D(q, T); soll(!d.unklar, l + ": „" + q + "“"); } } }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

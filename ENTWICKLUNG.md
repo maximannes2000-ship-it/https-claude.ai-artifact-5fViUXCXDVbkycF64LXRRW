@@ -384,6 +384,13 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 86 (2026-12-28, 9-Uhr-Lauf)
+- Pull Request 21 von ChatGPT übernommen: Baufortschritt in der Provinzauskunft (`q.f` statt `q.p`).
+- `alltag`: Zählwörter vor Truppen („zwei Divisionen Infanterie“), Baustellen nach Ort stoppen oder pausieren, Panzer an eine Landesgrenze, mehr Strom, Reservisten, Export.
+- Hinweise statt falscher Taten: Brücken sprengen (startete bisher ein Bauprogramm), Kaffee und andere Waren, Bauten in allen Provinzen, Küste bewachen, kapitulieren, Gegenangriff.
+- Neue Antworten: Aussicht im Krieg, Helfer, Handelspartner, eigene Rohstoffe, lohnt sich ein Gebäude (`investition`), Wachstum.
+- Prüfung Teil 77.
+
 ## Fassung 85 (2026-12-28, 8-Uhr-Lauf)
 - Pull Request 20 von ChatGPT übernommen: „Sind meine Truppen versorgt?“ prüft alle Verbände samt Luftwaffe und nennt die Ursache.
 - Auskunft über Provinzen (`provinzAntwort`) und fremde Länder (`landAntwort`, `feindOrte`) in auskunft.js. Fremdes nur über `provKlar` und `armSichtbar`.
