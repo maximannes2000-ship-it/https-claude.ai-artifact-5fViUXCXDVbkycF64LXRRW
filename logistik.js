@@ -21,12 +21,12 @@ const lageText = (i, k) => { const x = lageGut(i, k), w = eignWort(x); return w 
 // --- Spezialisierung: ab vier neuen Stufen in einem Bereich ---
 const RSPEZ = {
   industrie: { n: "Industrieregion", k: ["fabrik", "kraft", "schule"], t: "Fabriken dort leisten 15 % mehr" }, ruestung: { n: "Rüstungszentrum", k: ["ruest", "artw", "fahrz", "flugw", "werft", "kaserne"], t: "Einheiten entstehen dort 10 % schneller" },
-  agrar: { n: "Kornkammer", k: ["hof", "lager"], t: "Lebensmittel aus der Region +12 %" }, bergbau: { n: "Bergbaurevier", k: ["mine", "raff", "kraft"], t: "Rohstoffe aus der Region +12 %" },
+  agrar: { n: "Kornkammer", k: ["hof", "lager"], t: "Lebensmittel aus der Provinz +12 %" }, bergbau: { n: "Bergbaurevier", k: ["mine", "raff", "kraft"], t: "Rohstoffe aus der Provinz +12 %" },
   verkehr: { n: "Verkehrsknoten", k: ["knoten", "strasse", "bruecke", "hafen", "lager", "flugpl"], t: "Infrastruktur +8 und Truppen dort besser versorgt" }, wissen: { n: "Wissenszentrum", k: ["uni", "forsch", "schule", "klinik"], t: "Schulen und Universitäten bilden dort 25 % mehr Menschen aus" },
 }, SPEZAB = 4;
 function regSpez(S, i) { const G = S.geb?.[i]; if (!G) return null; let b = null; for (const s in RSPEZ) { const n = RSPEZ[s].k.reduce((x, k) => x + (G[k] || 0), 0); if (n && (!b || n > b.n || n === b.n && RSPEZ[s].k.length < RSPEZ[b.s].k.length)) b = { s, n }; } return b && { ...b, an: b.n >= SPEZAB }; }
 const spezIst = (S, i, s) => { const x = regSpez(S, i); return !!x?.an && x.s === s; };
-function spezText(S, i) { const x = regSpez(S, i); if (!x) return "Noch keine. Vier Stufen verwandter Gebäude machen aus der Region ein Zentrum."; return x.an ? `${RSPEZ[x.s].n}: ${RSPEZ[x.s].t}` : `Auf dem Weg zu: ${RSPEZ[x.s].n}, ${x.n} von ${SPEZAB} Stufen. Dann gilt: ${RSPEZ[x.s].t}`; }
+function spezText(S, i) { const x = regSpez(S, i); if (!x) return "Noch keine. Vier Stufen verwandter Gebäude machen aus der Provinz ein Zentrum."; return x.an ? `${RSPEZ[x.s].n}: ${RSPEZ[x.s].t}` : `Auf dem Weg zu: ${RSPEZ[x.s].n}, ${x.n} von ${SPEZAB} Stufen. Dann gilt: ${RSPEZ[x.s].t}`; }
 
 // --- Verbrauch der Einheiten ---
 // Je Einheit im Jahr und im Krieg. Im Frieden ein Drittel

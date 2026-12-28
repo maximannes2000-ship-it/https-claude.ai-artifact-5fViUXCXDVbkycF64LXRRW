@@ -1066,8 +1066,27 @@ if (teil("74")) {   // Fassung 83: Verbände am genannten Ort, Vorbereitungen un
   sagt("Greift mich Frankreich an?", /Frieden/); { const K = structuredClone(S); K.n.POL.lebt = false; sagt("Wie viele Soldaten hat Polen?", /kein eigener Staat/, K); const F = structuredClone(S); F.kriege["FRA|GER"] = 1; F.gef.push({ i: ort("Bayern"), c: "FRA", v: "GER", p: .4, r: 1, sw: 0 }); sagt("Wer greift mich an?", /Bayern \(Frankreich\)/, F); }
 }
 if (teil("75")) {   // Fassung 84: Fragen zum Antippen passen zur Lage und bekommen immer eine Antwort
+  { const T = g.neuesSpiel("GER"), frage = () => g.frageAntwort(T, "Sind meine Truppen versorgt?").x;
+    soll(/genug Nachschub/.test(frage()), "Unbegründete Nachschubwarnung");
+    T.w.GER.deck.oel = .5; g.versMonat(T);
+    const luft = g.armVon(T, "GER").find(a => a.l), antwort = frage();
+    soll(antwort.includes(g.armName(luft)) && antwort.includes(Math.round(g.verbVers(T, luft)) + " %") && antwort.includes("Treibstoff"), "Ölmangel der Luftwaffe übersehen: " + antwort);
+  }
   for (const l of ["GER", "SWE", "CHN", "BRA", "POL", "JPN"]) { const S = g.neuesSpiel(l); for (let r = 0; r < 3; r++) { const F = g.fragenTipps(S, [], 20); soll(F.length >= 5 && new Set(F).size === F.length && g.fragenTipps(S).length === 3, l + ": Auswahl"); for (const q of F) { const a = g.frageAntwort(S, q); soll(a && a.x.length > 20 && !/undefined|NaN|null/.test(a.x), `${l}: ${q} → ${a?.x}`); } g.runde(S, [], 6, g.leer()); if (!S.n[l].lebt) break; } }
   const S = g.neuesSpiel("SWE"), a = g.fragenTipps(S), krieg = g.fragenTipps(g.neuesSpiel("CHN")); soll(krieg[0] === "Wer greift mich an?" && !a.includes("Wer greift mich an?"), "Krieg und Frieden"); soll(!g.fragenTipps(S, a).some(q => a.includes(q)), "Gestellte Fragen rücken nach hinten"); S.w.SWE.gold = 0; S.w.SWE.steuer = { ein: 0, gewinn: 0, verbrauch: 0 }; soll(g.fragenTipps(S, [], 20).includes("Wie steht es um mein Geld?"), "Geldnot");
   soll(/Letzte Runde zurücknehmen/.test(g.frageAntwort(S, "Kann ich die Runde rückgängig machen?")?.x || "") && require("fs").readFileSync(__dirname + "/index.html", "utf8").includes("Letzte Runde zurücknehmen"), "Zurücknehmen"); const P = g.neuesSpiel("POL"); P.nz ??= {}; g.nzStart(P); P.nz.POL.hf = [{ k: "verlust", x: g.LAND.POL.haupt, v0: 0, z: 1, seit: 0, bis: 9 }]; const W = []; g.nzWarnung(P, (w, k, t) => W.push(t)); soll(W.length === 1 && / Zeit\.$/.test(W[0]) && !/Stand/.test(W[0]), "Rückeroberung " + W);
+}
+if (teil("76")) {   // Fassung 85: Auskunft über Provinzen und Länder, Städtenamen bleiben nach dem Neuaufbau erhalten
+  const S = g.neuesSpiel("GER"), ort = n => g.REG.findIndex(r => r.n === n), fr = (t, X = S) => g.frageAntwort(X, t) || { x: "", T: [] }, sagt = (t, re, X = S) => { const a = fr(t, X); soll(re.test(a.x), t + " → " + a.x); for (const q of a.T) { const d = g.deute(X, q); soll(!d.unklar && d.aktionen.length, t + ": Befehl „" + q + "“"); } };
+  for (const [t, o] of [["Fabrik in München", "Bayern"], ["Truppen in Danzig", "Danzig-Korridor"], ["Kaserne in Breslau", "Schlesien"]]) soll(g.genannt(t).r.includes(ort(o)), t);
+  soll(!g.genannt("Umgeht die Maginot-Linie").r.length, "Umgangenes ist kein Ziel");
+  sagt("Was gibt es in Bayern?", /^Bayern: .*Zufriedenheit/); sagt("Welche Gebäude stehen in Schlesien?", /Zivilindustrie \(Stufe/); sagt("Was kann ich in München bauen?", /Bauplätze/); sagt("Welche Truppen stehen im Elsass?", /aufklärst|gehört/); sagt("Wem gehört das Elsass?", /zu Frankreich/); sagt("Wie viele Menschen leben in Bayern?", /^In Bayern/);
+  sagt("Welche Provinz ist am unzufriedensten?", /Am unzufriedensten/); sagt("Wo sind meine Panzer?", /Sie stehen hier/); sagt("Wo ist meine Flotte?", /Sie stehen hier/); sagt("Wie viele Fabriken habe ich?", /Zivilindustrie: \d+ Stufe/); sagt("Wo kann ich eine Werft bauen?", /Werft passt/); sagt("Wo soll ich bauen?", /Am meisten bringt/); sagt("Was ist beschädigt?", /beschädigt/); sagt("Welche Provinz hat Kohle?", /Kohle förderst du/);
+  sagt("Wer regiert Italien?", /führt die Regierung in Italien/); sagt("Sind wir mit Ungarn verbündet?", /^(Ja|Nein), /); sagt("Wo stehen die französischen Truppen?", /Aufklärung sieht/); sagt("Wie baue ich eine Fabrik?", /Tipp auf der Karte/); sagt("Was kostet eine Fabrik?", /Mio/);
+  { const T = structuredClone(S), i = ort("Bayern"); (T.gz ??= {})[i] = { fabrik: { d: .5 } }; sagt("Was ist beschädigt?", /Zivilindustrie in Bayern \(50 %\)/, T); sagt("Wie geht es Bayern?", /Beschädigt: Zivilindustrie/, T); }
+  // Fremde Truppen nennt der Stab nur, wenn die Aufklärung sie sieht
+  { const i = ort("Bayern"); for (const l of ["CHN", "BRA"]) { const T = g.neuesSpiel(l); if (!g.provKlar(T, i)) soll(!/ × /.test(fr("Welche Truppen stehen in Bayern?", T).x), l + " sieht verborgene Truppen"); } }
+  for (const l of ["POL", "CHN", "SWE", "JPN", "BRA", "GBR"]) { const T = g.neuesSpiel(l); for (const t of ["Wo sind meine schwachen Stellen?", "Wo soll ich bauen?", "Wo sind meine Schiffe?", "Welche Provinzen sind besetzt?", "Wo ist noch Platz zum Bauen?", "Welche Provinz ist die größte?", "Wo stehen meine Kasernen?", "Wo ist mein stärkster Verband?", "Wo sind feindliche Truppen?"]) { sagt(t, /\S/, T); soll(!/undefined|NaN|null/.test(fr(t, T).x), l + " " + t); } }
+  for (const f of ["provinzfenster.js", "berater.js", "ansichten.js"]) soll(!/Alle Regionen|"Regionen"/.test(require("fs").readFileSync(__dirname + "/" + f, "utf8")), f + ": Region und Provinz gemischt");
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

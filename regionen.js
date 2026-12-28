@@ -78,7 +78,7 @@ SUR|Suriname|||nl|Amerika|Suriname`.split("\n").map(z => { const [c, n, nom, gen
 // Heutige Zugehörigkeit, wo sie nicht schon aus den Listen oben oder den früheren Kolonien folgt
 const HEUTIG = { FRA: "Französisch-Guayana", POL: "Pommern,Schlesien,Masuren", SOV: "Königsberg,Karafuto", UKR: "Lemberg,Wolhynien,Karpatenukraine,Krim", LTU: "Wilna", GRC: "Dodekanes", CHN: "Tibet,Harbin,Jehol,Kanton,Wuhan,Peking,Schantung,Mukden,Schanghai", YEM: "Aden", IND: "Kaschmir,Ostpandschab", INC: "Saigon,Tonkin" };
 const NAMEN_HEUTE = { SOV: ["Russland", "Russland", "Russlands"], THA: ["Thailand", "Thailand", "Thailands"], IRN: ["Iran", "der Iran", "des Iran"], BUR: ["Myanmar", "Myanmar", "Myanmars"], CEY: ["Sri Lanka", "Sri Lanka", "Sri Lankas"], CAM: ["Guatemala", "Guatemala", "Guatemalas"], DOM: ["Dominikanische Republik", "die Dominikanische Republik", "der Dominikanischen Republik"] };
-let HEUTE = null; const heuteKarte = () => { if (HEUTE) return HEUTE; const H = {}, setz = (c, l) => l.forEach(n => { if (RID[n] == null) throw new Error("Region " + n); H[RID[n]] = c; }); for (const c in RESERVE) setz(c, RESERVE[c].r); for (const c in HEUTIG) setz(c, HEUTIG[c].split(",")); return HEUTE = REG.map((r, i) => H[i] || (KOLONIE.includes(r.k) ? r.k : START_O[i])); };
+let HEUTE = null; const heuteKarte = () => { if (HEUTE) return HEUTE; const H = {}, setz = (c, l) => l.forEach(n => { if (RID[n] == null) throw new Error("Provinz " + n); H[RID[n]] = c; }); for (const c in RESERVE) setz(c, RESERVE[c].r); for (const c in HEUTIG) setz(c, HEUTIG[c].split(",")); return HEUTE = REG.map((r, i) => H[i] || (KOLONIE.includes(r.k) ? r.k : START_O[i])); };
 
 // --- Welche Länder gibt es in dieser Partie? ---
 // S.neuL: Staaten, die es zusätzlich gibt [{ c, n, f }], S.recht: Region → neuer rechtmäßiger Eigentümer, S.freiZ: frühere Kolonien
@@ -141,19 +141,19 @@ const auWort = a => a >= 80 ? "drängend" : a >= 55 ? "stark" : a >= 30 ? "spür
 
 // --- Maßnahmen für eine Region. k: Anteil der regionalen Wirtschaftsleistung, d: Bauzeit in Monaten ---
 const GEB = {
-  foerder: { n: "Wirtschaft fördern", kat: "wirtschaft", k: .05, d: 6, t: "Wirtschaftskraft der Region +5 %, mehr Arbeit", s: r => `Fördert die Wirtschaft in ${r}`, fn: x => x.f = +Math.min(.5, (x.f || 0) + .05).toFixed(3), zu: x => (x.f || 0) >= .5 ? "Mehr geht hier nicht" : "" },
-  bahn: { n: "Straßen und Bahnen", kat: "infra", k: .045, d: 9, t: "Infrastruktur der Region +10, Wirtschaftskraft +3 %", s: r => `Baut Straßen und Bahnen in ${r} aus`, fn: x => { x.inf = Math.min(40, (x.inf || 0) + 10); x.f = +Math.min(.5, (x.f || 0) + .03).toFixed(3); }, zu: x => (x.inf || 0) >= 40 ? "Das Netz ist dicht genug" : "" },
-  land: { n: "Landwirtschaft fördern", kat: "wirtschaft", k: .02, d: 6, t: "Lebensmittel aus der Region +10 %", s: r => `Fördert die Landwirtschaft in ${r}`, fn: x => x.agr = +Math.min(.6, (x.agr || 0) + .1).toFixed(2), zu: x => (x.agr || 0) >= .6 ? "Die Felder tragen, was sie können" : "" },
-  strom: { n: "Stromversorgung", kat: "infra", k: .035, d: 8, t: "Energieversorgung der Region +15, Wirtschaftskraft +2 %", s: r => `Baut die Stromversorgung in ${r} aus`, fn: x => { x.ene = Math.min(45, (x.ene || 0) + 15); x.f = +Math.min(.5, (x.f || 0) + .02).toFixed(3); }, zu: x => (x.ene || 0) >= 45 ? "Jedes Dorf hat Strom" : "" },
+  foerder: { n: "Wirtschaft fördern", kat: "wirtschaft", k: .05, d: 6, t: "Wirtschaftskraft der Provinz +5 %, mehr Arbeit", s: r => `Fördert die Wirtschaft in ${r}`, fn: x => x.f = +Math.min(.5, (x.f || 0) + .05).toFixed(3), zu: x => (x.f || 0) >= .5 ? "Mehr geht hier nicht" : "" },
+  bahn: { n: "Straßen und Bahnen", kat: "infra", k: .045, d: 9, t: "Infrastruktur der Provinz +10, Wirtschaftskraft +3 %", s: r => `Baut Straßen und Bahnen in ${r} aus`, fn: x => { x.inf = Math.min(40, (x.inf || 0) + 10); x.f = +Math.min(.5, (x.f || 0) + .03).toFixed(3); }, zu: x => (x.inf || 0) >= 40 ? "Das Netz ist dicht genug" : "" },
+  land: { n: "Landwirtschaft fördern", kat: "wirtschaft", k: .02, d: 6, t: "Lebensmittel aus der Provinz +10 %", s: r => `Fördert die Landwirtschaft in ${r}`, fn: x => x.agr = +Math.min(.6, (x.agr || 0) + .1).toFixed(2), zu: x => (x.agr || 0) >= .6 ? "Die Felder tragen, was sie können" : "" },
+  strom: { n: "Stromversorgung", kat: "infra", k: .035, d: 8, t: "Energieversorgung der Provinz +15, Wirtschaftskraft +2 %", s: r => `Baut die Stromversorgung in ${r} aus`, fn: x => { x.ene = Math.min(45, (x.ene || 0) + 15); x.f = +Math.min(.5, (x.f || 0) + .02).toFixed(3); }, zu: x => (x.ene || 0) >= 45 ? "Jedes Dorf hat Strom" : "" },
   sozial: { n: "Schulen und Kliniken", kat: "gesellschaft", k: .025, d: 5, t: "Zustimmung und Lebensstandard steigen, der Wunsch nach Eigenständigkeit sinkt", s: r => `Baut Schulen und Kliniken in ${r}`, fn: (x, S, i) => { x.soz = Math.min(24, (x.soz || 0) + 6); auPlus(S, i, -10); }, zu: x => (x.soz || 0) >= 24 ? "Die Versorgung ist sehr gut" : "" },
-  auto: { n: "Autonomie gewähren", kat: "innen", t: "Eigenes Parlament. Der Wunsch nach Unabhängigkeit sinkt stark, ein Teil der Steuern bleibt in der Region", s: r => `Gewährt ${r} Autonomie`, zu: x => x.auto ? "Ist schon autonom" : "" },
+  auto: { n: "Autonomie gewähren", kat: "innen", t: "Eigenes Parlament. Der Wunsch nach Unabhängigkeit sinkt stark, ein Teil der Steuern bleibt in der Provinz", s: r => `Gewährt ${r} Autonomie`, zu: x => x.auto ? "Ist schon autonom" : "" },
   autoweg: { n: "Autonomie aufheben", kat: "innen", t: "Alle Steuern fließen wieder an den Staat, aber der Zorn wächst", s: r => `Hebt die Autonomie in ${r} auf`, zu: x => x.auto ? "" : "Ist nicht autonom" },
   steuer: { n: "Regionale Steuern", kat: "finanzen", t: "Aufschlag bringt Geld und Ärger, Nachlass zieht Betriebe an", s: (r, a) => `Setzt den Steueraufschlag in ${r} auf ${String(a.wert).replace("-", "−")} Punkte` },
   abst: { n: "Volksabstimmung", kat: "innen", t: "Die Menschen entscheiden über Verbleib oder Unabhängigkeit", s: r => `Lasst ${r} über die Unabhängigkeit abstimmen` },
   unabh: { n: "In die Unabhängigkeit entlassen", kat: "innen", t: "Ein neuer Staat entsteht und bleibt euch freundlich gesinnt", s: r => `Gründet aus ${r} einen eigenen Staat` },
   kauf: { n: "Gebiet kaufen", kat: "aussen", t: "Kauf durch Vertrag, ohne einen Schuss", s: (r, a, S) => `Kauft ${r} von ${dativ(S.b[a.ziel])}` },
   verkauf: { n: "Gebiet verkaufen", kat: "aussen", t: "Das andere Land zahlt und übernimmt", s: (r, a) => `Verkauft ${r} an ${akk(a.mit)}` },
-  tausch: { n: "Gebiete tauschen", kat: "aussen", t: "Zwei Regionen wechseln den Staat", s: (r, a) => `Tauscht ${regName(a.gegen)} gegen ${r}` },
+  tausch: { n: "Gebiete tauschen", kat: "aussen", t: "Zwei Provinzen wechseln den Staat", s: (r, a) => `Tauscht ${regName(a.gegen)} gegen ${r}` },
   volk: { n: "Abstimmung über den Anschluss", kat: "aussen", t: "Mit Zustimmung der dortigen Regierung entscheiden die Menschen, ob sie zu euch gehören wollen", s: r => `Schlagt eine Volksabstimmung in ${r} über den Beitritt zu uns vor` },
   fusion: { n: "Zu einem Staat vereinigen", kat: "aussen", t: "Beide Länder werden eins, mit Gebieten, Vorräten, Truppen und Schulden", s: (r, a) => `Schließt euch mit ${dativ(a.ziel)} zu einem Staat zusammen` }
 };
@@ -163,11 +163,11 @@ const gebKosten = (S, a) => { const X = GEB[a.name]; if (a.name === "fusion") re
 function gebSperre(S, a) {
   const X = GEB[a.name], i = a.ziel, ich = S.ich; if (!X) return "Unbekannte Maßnahme";
   if (a.name === "fusion") return !S.n[i]?.lebt || S.n[i].exil ? "Dieses Land gibt es nicht mehr" : krieg(S, ich, i) ? "Ihr seid im Krieg" : "";
-  if (REG[i] == null) return "Unbekannte Region"; const x = S.rx?.[i] || {}, mein = S.b[i] === ich;
+  if (REG[i] == null) return "Unbekannte Provinz"; const x = S.rx?.[i] || {}, mein = S.b[i] === ich;
   if (["kauf", "tausch", "volk"].includes(a.name)) { const c = S.b[i]; if (mein) return "Gehört schon dir"; if (krieg(S, ich, c)) return "Ihr seid im Krieg"; if (LAND[c].haupt === i) return "Die Hauptstadt gibt niemand her"; return a.name === "tausch" && (S.b[a.gegen] !== ich || LAND[ich].haupt === a.gegen) ? "Dieses Gebiet kannst du nicht eintauschen" : ""; }
   if (!mein) return "Gehört dir nicht"; if (S.rproj?.some(p => p.i === i && p.typ === a.name)) return "Läuft schon"; if (X.zu) { const z = X.zu(x); if (z) return z; }
   if (["abst", "unabh", "verkauf", "auto"].includes(a.name) && LAND[ich].haupt === i) return "Das ist die Hauptstadtregion"; if (["abst", "unabh"].includes(a.name) && kolonieUnfrei(S, i)) return ""; if (a.name === "abst" && x.vor != null && mon(S) - x.vor < 24) return `Letzte Abstimmung ist zu frisch, wieder ab ${monatName(x.vor + 24)}`;
-  if (a.name === "steuer") { if (x.auto) return "Autonome Regionen bestimmen ihre Steuern selbst"; if ((x.steu || 0) === a.wert) return "Gilt schon"; } if (a.name === "verkauf") return !S.n[a.mit]?.lebt ? "Kein Käufer genannt" : krieg(S, ich, a.mit) ? "Ihr seid im Krieg" : ""; return "";
+  if (a.name === "steuer") { if (x.auto) return "Autonome Provinzen bestimmen ihre Steuern selbst"; if ((x.steu || 0) === a.wert) return "Gilt schon"; } if (a.name === "verkauf") return !S.n[a.mit]?.lebt ? "Kein Käufer genannt" : krieg(S, ich, a.mit) ? "Ihr seid im Krieg" : ""; return "";
 }
 function gebWirkung(S, a) {
   const X = GEB[a.name], pro = x => `Aussicht ${Math.round(x * 100)} %`; if (!X) return "";
@@ -183,7 +183,7 @@ const gebText = (S, name, ziel, mehr = {}) => GEB[name].s(typeof ziel === "numbe
 // Wert für das Land, dem die Region gehört. Kernland, volkreiche und ruhige Gebiete sind teuer, unruhiger Fernbesitz ist günstiger
 function gebietWert(S, i, c) { const w = S.w[c], kern = istKern(i, c), p = S.pol[c], au = S.au?.[i] || 0, arm = klemm(kennzahlen(S, c).quote / 100, 0, 1.5); return Math.max(.5, S.pop[i] * wBasis().pk[i] * w.prod * (kern ? 7 : 2.2) * (1.25 - au / 160) * (1 + (p.e.nation - 50) / 160) * (1 - arm * .15) + S.pop[i] * 8 + REG[i].a * (kern ? .03 : .008)); }
 const nutzwert = (S, i, c) => { const nah = REG[i].nb.some(j => S.b[j] === c); return S.pop[i] * wBasis().pk[i] * S.w[c].prod * (nah ? 1.9 : 1.1) * (REG[i].k === c || REG[i].o === c ? 2.4 : 1) * (1 - (S.au?.[i] || 0) / 200); };
-function gebietPreis(S, c, i) {                                    // was will c für die Region i?
+function gebietPreis(S, c, i) {                                    // was will c für die Provinz i?
   const p = S.pol[c], kern = istKern(i, c), bez = c === S.ich ? 0 : S.bez[c]; if (S.n[c].exil) return { nein: "Eine Exilregierung kann nichts verkaufen" }; if (LAND[c].haupt === i) return { nein: "Die Hauptstadt gibt niemand her" };
   if (bez < -25) return { nein: `Das Verhältnis zu ${dativ(c)} ist dafür zu schlecht` }; if (kern && bez < 45 - (S.au?.[i] || 0) * .3) return { nein: `${gross(LAND[c].nom)} ${mz(c) ? "verkaufen" : "verkauft"} kein Kernland an euch. Dafür braucht es viel mehr Vertrauen` }; if (kern && p.e.nation > 72) return { nein: `${p.name} lehnt den Verkauf von Kernland grundsätzlich ab` };
   return { geld: Math.ceil(gebietWert(S, i, c) * (1.25 - bez / 250)) };
@@ -219,12 +219,12 @@ function vereinige(S, L, a, b) {
 // --- Ausführen ---
 function abstimmung(S, L, i, neu) {                                // neu: Anschluss an dieses Land, sonst Unabhängigkeit. Gibt Text zurück
   const c = S.b[i], p = klemm((neu ? anschlussStimmen(S, i, neu) : losStimmen(S, i)) + (Math.random() - .5) * .14, .02, .98), ja = p > .5, pr = `${(p * 100).toFixed(1).replace(".", ",")} %`; rx(S, i).vor = mon(S);
-  if (!ja) { auPlus(S, i, -22); const t = `Volksabstimmung ${inReg(i)}: ${pr} für ${neu ? "den Anschluss" : "die Unabhängigkeit"}. Die Region bleibt bei ${dativ(c)}.`; melde(S, L, t, c === S.ich || neu === S.ich ? 3 : 1, "krise", c); return { ja, t }; }
+  if (!ja) { auPlus(S, i, -22); const t = `Volksabstimmung ${inReg(i)}: ${pr} für ${neu ? "den Anschluss" : "die Unabhängigkeit"}. Die Provinz bleibt bei ${dativ(c)}.`; melde(S, L, t, c === S.ich || neu === S.ich ? 3 : 1, "krise", c); return { ja, t }; }
   if (neu) { uebertrage(S, L, i, neu); const t = `Volksabstimmung ${inReg(i)}: ${pr} für den Anschluss an ${akk(neu)}. Die Grenze wird neu gezogen.`; melde(S, L, t, c === S.ich || neu === S.ich ? 3 : 2, "krise", neu); return { ja, t }; }
   const z = neuerStaat(S, L, i); if (!z) return { ja: false, t: `Die Abstimmung ${inReg(i)} blieb ohne Folge.` }; const t = `Volksabstimmung ${inReg(i)}: ${pr} für die Unabhängigkeit. ${gross(LAND[z].nom)} ${mz(z) ? "sind" : "ist"} jetzt ein eigener Staat.`; melde(S, L, t, c === S.ich ? 3 : 2, "krise", z); if (c === S.ich) { S.bez[z] = 35; merke(S, z, "Du hast unsere Abstimmung geachtet", 20); } return { ja, t, z };
 }
 function fuehreGebiet(S, L, a, k) {                                // k: bereits gebuchte Kosten. ok 0 mit zurueck: Kosten wieder gutschreiben
-  const X = GEB[a.name], i = a.ziel, ich = S.ich, r = typeof i === "number" ? regName(i) : "", zu = gebSperre(S, a), nein = t => ({ t, ok: 0, zurueck: 1 }); if (zu) return nein(`${r || LAND[i]?.name || "Region"}: ${zu}`); const x = typeof i === "number" ? rx(S, i) : {}, c = typeof i === "number" ? S.b[i] : i;
+  const X = GEB[a.name], i = a.ziel, ich = S.ich, r = typeof i === "number" ? regName(i) : "", zu = gebSperre(S, a), nein = t => ({ t, ok: 0, zurueck: 1 }); if (zu) return nein(`${r || LAND[i]?.name || "Provinz"}: ${zu}`); const x = typeof i === "number" ? rx(S, i) : {}, c = typeof i === "number" ? S.b[i] : i;
   if (X.d) { S.rproj.push({ i, typ: a.name, von: mon(S), f: 0, k }); return { t: `${X.n} in ${r} begonnen, fertig etwa ${monatName(mon(S) + X.d)}`, ok: 1 }; }
   if (a.name === "auto") { x.auto = mon(S) + 1; delete x.steu; auPlus(S, i, -45); gruppen(S, ich, { reg: 4, mil: -1 }); chronik(S, `Du gewährst ${r} Autonomie.`, "land", ich); return { t: `${r} ist jetzt autonom`, ok: 1 }; }
   if (a.name === "autoweg") { delete x.auto; auPlus(S, i, 34); gruppen(S, ich, { reg: -6, mil: 1 }); chronik(S, `Du hebst die Autonomie von ${r} auf.`, "land", ich); return { t: `Die Autonomie von ${r} ist aufgehoben`, ok: 1 }; }
@@ -250,7 +250,7 @@ function regionenMonat(S, L, dt) {
     const c = S.b[i], n = S.n[c]; if (!n?.lebt || haupt[c] < 2 || LAND[c].haupt === i || kolonieUnfrei(S, i)) continue; const p = S.pol[c], w = S.w[c], x = S.rx[i] || {}, id = ident(S, i), alt = S.au[i] || 0;
     const d = (id - 46) / 46 + (47 - p.zufr) / 55 + (x.steu || 0) * .09 + (w.alo > 10 ? .15 : 0) + (p.stab < 35 ? .3 : 0) + (n.exil ? .6 : 0) + (p.e.auto > 75 ? .12 : 0) - (x.auto ? 1.3 : 0) - (x.soz || 0) * .03 - (alt > 70 ? .1 : 0) - .12; if (d <= 0 && !alt) continue;
     auPlus(S, i, d * dt * (d > 0 ? 3.4 : 1.8) * (.5 + Math.random()) * zahm); const neu = S.au[i] || 0; if (REG[i].o !== c || neu < 45) continue; const mein = c === ich;
-    if (alt < 45 && neu >= 45 && (mein || MAECHTE.has(c))) melde(S, L, `${gross(inReg(i))} wächst der Wunsch nach Eigenständigkeit.${mein ? ` ${x.steu > 0 ? "Vor allem der Steueraufschlag ärgert die Menschen" : id > 55 ? "Viele fühlen sich zuerst ihrer Region verbunden" : "Die Unzufriedenheit mit der Regierung ist groß"}.` : ""}`, mein ? 3 : 0, mein ? "land" : "krise", c);
+    if (alt < 45 && neu >= 45 && (mein || MAECHTE.has(c))) melde(S, L, `${gross(inReg(i))} wächst der Wunsch nach Eigenständigkeit.${mein ? ` ${x.steu > 0 ? "Vor allem der Steueraufschlag ärgert die Menschen" : id > 55 ? "Viele fühlen sich zuerst ihrer Provinz verbunden" : "Die Unzufriedenheit mit der Regierung ist groß"}.` : ""}`, mein ? 3 : 0, mein ? "land" : "krise", c);
     if (mein) { if (neu >= 78 && !S.angebote.some(a => a.art === "region") && !(x.ruhe > m)) { const los = x.auto || neu >= 97; S.angebote.push({ id: ++S.pnr, art: "region", c: ich, i, form: los ? "abst" : "auto", bis: m + 3, t: los ? `${regName(i)} verlangt eine Volksabstimmung über die Unabhängigkeit. Lehnst du ab, gibt es Streiks und Proteste.` : `${regName(i)} fordert ein eigenes Parlament. Autonomie beruhigt die Lage, kostet aber einen Teil der Steuern.` }); melde(S, L, S.angebote[S.angebote.length - 1].t, 3, "land", ich); } }
     else if (neu >= 100 || neu > 88 && (p.stab < 25 || n.exil) && Math.random() < .3 * dt) {
       if (!x.auto && (p.e.reform + p.e.verh > 85 || Math.random() < .5)) { rx(S, i).auto = m + 1; auPlus(S, i, -50); melde(S, L, `${regName(i)} erhält Autonomie innerhalb von ${dativ(c)}.`, 1, "krise", c); }
@@ -268,7 +268,7 @@ function weltGebiete(S, L, dt, m) {
 function regionNein(S, a) { const x = rx(S, a.i); x.ruhe = mon(S) + 6; auPlus(S, a.i, -6); gruppen(S, S.ich, { reg: -5, mit: -1 }); S.pol[S.ich].protest = Math.min(60, (S.pol[S.ich].protest || 0) + 10); x.tf = +klemm((x.tf || 0) - .04, -.12, .12).toFixed(4); S.n[S.ich].moral = klemm(S.n[S.ich].moral - 2, 5, 100); }
 function antwortRegion(S, L, a, ja) {
   if (a.art === "gebiet") { if (!ja) return `${gross(LAND[a.c].nom)} ${mz(a.c) ? "nehmen" : "nimmt"} die Absage zur Kenntnis.`; if (S.b[a.i] !== S.ich || S.n[a.c].exil || !S.n[a.c].lebt) return "Das Angebot gilt nicht mehr."; zahle(S, a.c, S.ich, a.geld); uebertrage(S, L, a.i, a.c); S.bez[a.c] = r1(klemm(S.bez[a.c] + 6, -100, 100)); chronik(S, `Du verkaufst ${regName(a.i)} an ${akk(a.c)} für ${fmtGeld(a.geld)}.`, "dipl", a.c); return `${regName(a.i)} gehört jetzt zu ${dativ(a.c)}. Du erhältst ${fmtGeld(a.geld)}.`; }
-  if (S.b[a.i] !== S.ich) return "Die Region gehört dir nicht mehr."; if (!ja) { regionNein(S, a); chronik(S, `Du lehnst die Forderung aus ${regName(a.i)} ab.`, "land", S.ich); return `${gross(inReg(a.i))} wird gestreikt und protestiert.`; }
+  if (S.b[a.i] !== S.ich) return "Die Provinz gehört dir nicht mehr."; if (!ja) { regionNein(S, a); chronik(S, `Du lehnst die Forderung aus ${regName(a.i)} ab.`, "land", S.ich); return `${gross(inReg(a.i))} wird gestreikt und protestiert.`; }
   if (a.form === "auto") return fuehreGebiet(S, L, { name: "auto", ziel: a.i }, 0).t + "."; return abstimmung(S, L, a.i).t;
 }
 

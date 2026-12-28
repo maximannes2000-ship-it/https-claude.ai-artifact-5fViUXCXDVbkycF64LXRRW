@@ -29,10 +29,10 @@ const SCHULDSTART = { GBR:145,FRA:110,ITA:95,GER:46,USA:46,JPN:75,CAN:85,AUS:100
 const ALOSTART = { USA:17,GBR:6,GER:1,FRA:4,CAN:11,SWE:7,NLD:9,BEL:9,DNK:9,NOR:9,ITA:6,SOV:1,JPN:3,AUS:9 };
 const EIGEN = { ein: ["Einkommensteuer", .5], gewinn: ["Unternehmenssteuer", .2], verbrauch: ["Verbrauchssteuer", .5] };
 const zoneVon = r => ZONE[r.o + "/" + r.z] ? r.o + "/" + r.z : r.z;
-let WB = null; const gewicht = r => r.v + (r.t ? .05 : .5);   // t: geteilte Region
+let WB = null; const gewicht = r => r.v + (r.t ? .05 : .5);   // t: geteilte Provinz
 // Bevölkerungsanteil innerhalb des Gebiets, wo er stark von der Industrie abweicht
 const MENSCHEN = { Nepal: .5, Bhutan: .03, "Dominikanische Republik": .35, Haiti: .55, Lesotho: .1, Swasiland: .04, Ruanda: .25, Burundi: .25, Stanleyville: .5, "Französisch-Sudan": .4, Fessan: .02, Tripolitanien: .6, Uganda: .95, Kenia: 1, Ostbengalen: 1.9, Bihar: 1.9, Delhi: 2.6, Kalkutta: 2, Madras: 1.8, "Mysore und Kerala": 1.2, Zentralindien: .9, Radschputana: .7, Kuwait: .05, Katar: .02, Emirate: .08, Oman: .3, "Haifa und Tel Aviv": 1, "Westjordanland und Gaza": .5, Transjordanien: .35, Libanon: .8, Syrien: 1.8, Luxemburg: .3, Ardennen: 1.4, Obervolta: .4, Togo: .1, Dahomey: .18, Guinea: .3, Kamerun: .5, "Französisch-Kongo": .15, Gabun: .12, "Ubangi-Schari": .2, "Addis Abeba": 1, "Tigre und Amhara": .6, Ogaden: .2, Dschibuti: .04, Eritrea: .7, Nordrhodesien: .5, Njassaland: .55, Südrhodesien: .45, Nordnigeria: 1.3, Ostnigeria: .7, "El Salvador": .3, Honduras: .2, Nicaragua: .15, "Costa Rica": .12, Panama: .12, Guatemala: .4, Suriname: .2, "Französisch-Guayana": .04, Kambodscha: .55, Laos: .18 };
-function wBasis() {                                                // Verteilung auf Regionen, einmal je Sitzung berechnet
+function wBasis() {                                                // Verteilung auf Provinzen, einmal je Sitzung berechnet
   if (WB) return WB; const N = REG.length, gew = {}, pop = [], pk = [], f = {};
   const fam = {}; REG.forEach((r, i) => { const s = i >= 404 ? r.m : i; fam[s] = (fam[s] || 0) + gewicht(r); });   // Teilprovinzen teilen sich die Menschen ihrer Stammprovinz
   const gp = (r, i) => { const s = i >= 404 ? r.m : i, q = REG[s], M = MENSCHEN[q.n] ?? MENSCHEN[q.alt]; return M != null ? M * gewicht(r) / fam[s] : gewicht(r); }, gpz = {}, zf = {}, zm = {}; REG.forEach((r, i) => { const z = zoneVon(r); gew[z] = (gew[z] || 0) + gewicht(r); gpz[z] = (gpz[z] || 0) + gp(r, i); });

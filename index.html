@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Stabskarte 1939</title>
-<meta name="claude:search" content="Strategiespiel im Browser auf Deutsch, das am 1. September 1939 beginnt. Man wählt ein Land, tippt Befehle in eigenen Worten, eine KI-Spielleitung bewertet sie von 1 bis 10, Grenzen verschieben sich, und man kann eigene Bündnisse gründen und friedlich gewinnen, auf einer Weltkarte mit rund 300 Regionen. Petrolfarbenes Meer, Landkarte in Atlasfarben, Telegramme auf hellem Papier. Auch bekannt als Textabenteuer, Weltkriegs-Simulation, Grand Strategy, Alternate History.">
+<meta name="claude:search" content="Strategiespiel im Browser auf Deutsch, das am 1. September 1939 beginnt. Man wählt ein Land, tippt Befehle in eigenen Worten, eine KI-Spielleitung bewertet sie von 1 bis 10, Grenzen verschieben sich, und man kann eigene Bündnisse gründen und friedlich gewinnen, auf einer Weltkarte mit rund 300 Provinzen. Petrolfarbenes Meer, Landkarte in Atlasfarben, Telegramme auf hellem Papier. Auch bekannt als Textabenteuer, Weltkriegs-Simulation, Grand Strategy, Alternate History.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Courier+Prime:wght@400;700&display=swap">
 <style>
@@ -350,14 +350,14 @@ dialog.ort .nav{margin-right:0}
     <li>Unter „Regierung“ und dann „Kabinett“ raten dir deine Minister. Sie haben eigene Ansichten und irren sich manchmal.</li>
     <li>Unter „Diplomatie“ kannst du mit jeder Regierung in eigenen Worten verhandeln, etwa „Wir liefern Kohle, ihr gebt uns Eisenerz“.</li>
     <li>Fragen wie „Wie stark ist Frankreich?“ kosten keine Zeit.</li>
-    <li>Tipp auf die Karte, um Besitzer, Stärke und Erfolgsaussicht einer Region zu sehen.</li>
+    <li>Tipp auf die Karte, um Besitzer, Stärke und Erfolgsaussicht einer Provinz zu sehen.</li>
     <li>Schraffierte Gebiete sind besetzt und liefern weniger Industrie.</li>
     <li>Unter „Diplomatie“ gibst du deinem Bündnis einen Namen und siehst, wer beitreten würde und woran es hängt.</li>
     <li>Handelsabkommen und Programme wie Kindergärten oder eine gemeinsame Währung wirken jeden Monat weiter.</li>
     <li>Zwei Wege zum Sieg: sechs Monate Platz 1 mit 25 % Vorsprung, oder sechs Monate Frieden mit einem Bündnis aus 12 Ländern und 40 % der Weltmacht.</li>
   </ul>
   </details><details class="hilfe"><summary>Zur Karte</summary>
-  <p>Umrisse nach Natural Earth (gemeinfrei). Die Grenzen von 1939 und die Regionen sind vereinfacht nachgezeichnet, die Zahlen sind Spielwerte. Verbrechen an Zivilisten und Gefangenen sind kein Spielinhalt.</p></details>
+  <p>Umrisse nach Natural Earth (gemeinfrei). Die Grenzen von 1939 und die Provinzen sind vereinfacht nachgezeichnet, die Zahlen sind Spielwerte. Verbrechen an Zivilisten und Gefangenen sind kein Spielinhalt.</p></details>
 </dialog>
 
 <style>
@@ -376,7 +376,7 @@ dialog.ort .nav{margin-right:0}
 .werteb{display:grid;gap:7px;margin:4px 0 12px}.werteb div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:15px;line-height:1.3}.werteb u{grid-column:1/-1;display:block;height:8px;border-radius:2px;background:#dccfa9;text-decoration:none;overflow:hidden}.werteb u i{display:block;height:100%;background:#4d6a5c}.werteb u i.tief{background:var(--stift)}.werteb b{font-weight:600}
 #seite .liste li>details{grid-column:1/-1;flex-basis:100%}
 #seite .zurueck{margin-bottom:12px}#seite .zwei+details,#seite select[data-h]+*{margin-top:8px}.abschluss input,#seite select[data-h],#seite input[data-h]{background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}
-#seite .zwei>label:has(>select){display:grid;gap:3px;min-width:0;font-size:15px}#seite .zwei>label>select{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite label.breit{display:grid;gap:3px;grid-column:1/-1;margin:8px 0}#seite label.breit input[data-rl],#seite label.breit select{width:100%;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite .liste li>label.breit,#seite .liste li>details,#seite .liste li>.klein{grid-column:1/-1}.stapel{display:grid;gap:6px}
+#seite .zwei>label:has(>select){display:grid;flex:1 1 140px;gap:3px;min-width:0;font-size:15px}#seite .zwei>label>select{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite label.breit{display:grid;gap:3px;grid-column:1/-1;margin:8px 0}#seite label.breit input[data-rl],#seite label.breit select{width:100%;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite .liste li>label.breit,#seite .liste li>details,#seite .liste li>.klein{grid-column:1/-1}.stapel{display:grid;gap:6px}
 .waren,.partner{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
 .waren>button,.partner>li>button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;min-height:48px;padding:9px 11px;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;cursor:pointer}
 .waren small,.partner small{grid-column:1/-1;opacity:.8;line-height:1.4}.waren em,.partner em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}

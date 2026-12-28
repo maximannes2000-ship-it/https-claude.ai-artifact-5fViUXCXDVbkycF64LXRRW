@@ -53,7 +53,7 @@ function versErklaer(S, c, i, a) {
   if (D.nahr < .97) O.push({ t: "Dem Land fehlen Lebensmittel", p: (1 - D.nahr) * 60, hilf: "Nahrung kaufen oder Höfe bauen", tat: { geh: "rohstoffe" } });
   if (D.ausr < .97 || D.teile < .97) O.push({ t: "Waffen und Ersatzteile sind knapp", p: (1 - D.ausr) * 14 + (1 - D.teile) * 30, hilf: "Stahl, Kautschuk und Kupfer beschaffen", tat: { geh: "rohstoffe" } });
   if (D.pers < .9) O.push({ t: "Es fehlen Rekruten", p: (1 - D.pers) * 30, hilf: "Mehr Wehrdienst oder weniger Einheiten", tat: { geh: "truppen" } });
-  if (w.infra < 55) O.push({ t: "Straßen und Bahnen im ganzen Land sind schwach", p: (70 - w.infra) * .35, hilf: "Infrastruktur in den Regionen fördern", tat: { geh: "regionen" } });
+  if (w.infra < 55) O.push({ t: "Straßen und Bahnen im ganzen Land sind schwach", p: (70 - w.infra) * .35, hilf: "Infrastruktur in den Provinzen fördern", tat: { geh: "regionen" } });
   return O.filter(o => o.p >= 1.5).sort((x, y) => y.p - x.p);
 }
 const armSchnittT = (a, f) => { let s = 0, n = 0; for (const k in a.u) { s += a.u[k] * TYP[k][f]; n += a.u[k]; } return n ? s / n : 0; };

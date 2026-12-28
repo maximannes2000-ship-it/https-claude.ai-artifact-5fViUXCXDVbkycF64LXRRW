@@ -384,6 +384,15 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 85 (2026-12-28, 8-Uhr-Lauf)
+- Pull Request 20 von ChatGPT übernommen: „Sind meine Truppen versorgt?“ prüft alle Verbände samt Luftwaffe und nennt die Ursache.
+- Auskunft über Provinzen (`provinzAntwort`) und fremde Länder (`landAntwort`, `feindOrte`) in auskunft.js. Fremdes nur über `provKlar` und `armSichtbar`.
+- Orte und Länder am Satzende vor einem Fragezeichen werden erkannt.
+- `ORTSNAMEN` (München, Köln, Danzig …) gehören zu `RNEU`. Vorher gingen sie bei jedem Neuaufbau der Namen verloren, also nach jedem Laden.
+- Sichtbare Texte sagen einheitlich „Provinz“, nicht mehr „Region“. Eingaben mit „Region“ gehen weiter.
+- Filter auf Seiten stehen am Handy zu zweit nebeneinander.
+- Prüfung Teil 76.
+
 ## Fassung 84 (2026-12-28, 7-Uhr-Lauf)
 - auskunft.js `fragenTipps`, oberflaeche.js `zeigFragen`, index.html `#fragen`: Über dem Schreibfeld stehen drei Fragen, die zur Lage passen. Gerade gestellte rücken nach hinten, sobald man schreibt, verschwinden sie.
 - Seite „Armeen“: Filter und Sammelbefehle sind eingeklappt (`vbAuf` merkt sich den Zustand), Auswahlfelder haben überall dieselbe Größe.
