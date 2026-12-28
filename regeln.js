@@ -890,7 +890,11 @@ function antwortOhneKI(S, text) {
 }
 const SCHANZGENUG = .7;                                           // so gut befestigt, dass anderes wichtiger ist. Stellungen verfallen, der Rat kommt dann wieder
 function vorschlaege(S) {                                         // machbar, nicht schon beschlossen und passend zur Kasse. Neben einem stärkeren Nachbarn rät niemand zum Auflösen
-  const bedroht = () => Object.keys(LAND).some(c => c !== S.ich && S.n[c].lebt && !verb(S, S.ich, c) && S.n[c].heer > S.n[S.ich].heer * 1.2 && grenzt(S, S.ich, c)), spar = () => sparTipps(S).filter(x => !(/^Löst /.test(x.t) && (!kasseEng(S) || bedroht())) && !S.chronik.slice(-6).some(q => q.b?.includes(x.t))), L = vorschlaegeRoh(S).filter(x => !ueberfluessig(S, x) && !ratSperre(S, x)); if (S.ich && geldKnapp(S)) L.splice(1, 0, ...spar().filter(x => !L.includes(x.t)).slice(0, L.length < 3 ? 2 : 1).map(x => x.t));
+  // Leere Runden zählen mit, Fragen verbrauchen keine Runde. Für alte Einträge bleiben die letzten sechs Befehle maßgeblich.
+  const letzteBefehle = S.chronik.filter(q => q.n !== 0).slice(-6);
+  const sparNeulich = text => letzteBefehle.some(q =>
+    (q.rn == null || (S.rn ?? RUNDENZAHL(S)) - q.rn <= 6) && q.b?.includes(text));
+  const bedroht = () => Object.keys(LAND).some(c => c !== S.ich && S.n[c].lebt && !verb(S, S.ich, c) && S.n[c].heer > S.n[S.ich].heer * 1.2 && grenzt(S, S.ich, c)), spar = () => sparTipps(S).filter(x => !(/^Löst /.test(x.t) && (!kasseEng(S) || bedroht())) && !sparNeulich(x.t)), L = vorschlaegeRoh(S).filter(x => !ueberfluessig(S, x) && !ratSperre(S, x)); if (S.ich && geldKnapp(S)) L.splice(1, 0, ...spar().filter(x => !L.includes(x.t)).slice(0, L.length < 3 ? 2 : 1).map(x => x.t));
   else if (S.ich && (geldNot(S) || L.length < 3 && S.w[S.ich].gold < haushalt(S, S.ich).ein * .5)) { const x = spar().find(x => !L.includes(x.t) && !/^Beendet /.test(x.t)); if (x) L.splice(2, 0, x.t); }   // im Krieg oder bei leerer Kasse nennt der Stab eine Quelle für das Geld, rüsten bleibt möglich
   if (S.ich && !S.n[S.ich].exil && Object.keys(AMT).some(a => !S.kab?.[a]) && !lenkSperre(S, lenkA("kabfuell"))) L.splice(Math.min(1, L.length), 0, "Besetzt alle freien Ministerien");   // steht rot in der Aufgabenliste, also gehört es auch in den Rat
   if (!L.length) L.push(sparTipps(S)[0]?.t || "Hebt die Moral mit einer Rundfunkrede"); return L.slice(0, 5);   // nie ganz ohne Rat
