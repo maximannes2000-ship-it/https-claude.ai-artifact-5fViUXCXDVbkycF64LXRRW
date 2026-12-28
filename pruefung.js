@@ -1120,5 +1120,11 @@ if (teil("78")) {   // Fassung 87: Reihenfolge und Bündelung im Rundenbericht
   soll(B.length === 2 && /^An den Fronten: die Sowjetunion nimmt Japan Tsitsihar ab; Deutschland nimmt Frankreich Elsass ab; die USA nehmen Japan Okinawa ab\.$/.test(B[0].t) && /dir Schlesien/.test(B[1].t), "Eroberungen " + JSON.stringify(B));
   const A = g.buendeln([["91", "Kohle"], ["90", "Stahl"]].map(([p, w]) => ({ t: `Einseitige Abhängigkeit: ${p} % deiner Einfuhr von ${w} kommen aus den USA. Ein zweiter Lieferant senkt das Risiko.`, w: 2 })));
   soll(A.length === 1 && /bei 2 Waren: Kohle zu 91 % aus den USA, Stahl zu 90 % aus den USA/.test(A[0].t), "Abhängigkeiten " + JSON.stringify(A));
+  { const T = g.neuesSpiel("GER"), H = g.leer();
+    T.hq = { kohle: { USA: 9000, GBR: 1000 }, stahl: { USA: 9100, GBR: 900 } };
+    g.handelMonat(T, H, 1);
+    const W = H.meldungen.filter(m => m.t.startsWith("Einseitige Abhängigkeit:")), Z = g.buendeln(W);
+    soll(W.length === 2 && Z.length === 1 && Z[0].w === 2 && /Kohle zu 90 % aus den USA/.test(Z[0].t) && /Stahl zu 91 % aus den USA/.test(Z[0].t) && !/undefined/.test(Z[0].t), "Warnungen aus dem Handel " + JSON.stringify(Z));
+  }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
