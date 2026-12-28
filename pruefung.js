@@ -1155,6 +1155,14 @@ if (teil("80")) {   // Fassung 89: Reichweite der Vorräte, in jedem Zeitschritt
 }
 if (teil("81")) {   // Fassung 90: Warnung vor Krieg und schlechter Aussicht, Eintritt der Verbündeten im Bericht
   const S = g.neuesSpiel("GER", { schritt: "woche" }); for (const k in S.kriege) if (k.includes("GER")) delete S.kriege[k];
+  {
+    const plan = g.pruefeListe(S, g.deute(S, "Bildet drei Divisionen Infanterie aus").aktionen).filter(q => q.ok).map(q => q.a);
+    const gruppe = g.rundenTaten(S, plan).find(q => q.geh === "truppen");
+    soll(gruppe?.zahl === 1 && gruppe.n === "3 neue Einheiten" && gruppe.L[0] === "3 × Infanterie", "Ein Auftrag für drei Einheiten");
+    const einzeln = { art: "truppe", name: "inf", wert: 1 };
+    soll(g.rundenTaten(S, [einzeln])[0]?.n === "Eine neue Einheit", "Einzelne Einheit");
+    soll(g.rundenTaten(S, [...plan, einzeln])[0]?.n === "2 Aufträge für neue Einheiten", "Mehrere Ausbildungsaufträge");
+  }
   const D = g.deute(S, "Greift Elsass an"), P = g.pruefeListe(S, D.aktionen).filter(q => q.ok).map(q => q.a), i = P[0]?.ziel, F = g.kriegsFolge(S, "FRA"), W = g.kriegsWarnung(S, P);
   soll(P.length === 1 && P[0].art === "angriff" && F.includes("GBR"), "Ausgangslage " + JSON.stringify([P, F]));
   soll(W[0]?.g === "rot" && /Krieg gegen Frankreich/.test(W[0].t) && /Großbritannien/.test(W[0].t) && W[0].zu.ort === i, "Kriegswarnung " + JSON.stringify(W));
