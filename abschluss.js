@@ -62,10 +62,20 @@ function bauFaellig(S, t) {
 const projektFaellig = (S, p, t) => p.pause ? bauRate(S, p) * t : Math.min(Math.max(0, p.kosten - p.bez) * (p.tempo > 1 ? 1.25 : 1), bauRate(S, p) * t);
 
 // --- Prognose: ein Monat laufend, dazu was einmalig fällig wird ---
-function haushaltsPlan(S, P = []) {
-  const ich = S.ich, h = haushalt(S, ich, 0), A = P.filter(q => q.ok), t = takt(S), bauAlt = projekte(S).reduce((s, p) => s + bauRate(S, p), 0) + wsKosten(S), neu = A.filter(q => q.a.art === "projekt" && PROJEKT[q.a.typ]), bauNeu = neu.reduce((s, q) => s + bauRateNeu(S, q.a.typ), 0) + A.filter(q => provArt(q.a)).reduce((s, q) => s + provRateNeu(S, q.a), 0);
+// Geplante Aufträge für Rundenbudget und Finanzkurve mit derselben Rate und Kostengrenze.
+function geplanteBaukosten(S, P) {
+  const neu = [];
+  for (const { ok, a } of P) {
+    if (!ok) continue;
+    if (a.art === "projekt" && PROJEKT[a.typ]) neu.push({ rate: bauRateNeu(S, a.typ), rest: bauKosten(S, S.ich, a.typ) });
+    else if (provArt(a)) neu.push({ rate: provRateNeu(S, a), rest: provGeld(S, a).K, endlos: a.endlos });
+  }
+  return neu;
+}
+function haushaltsPlan(S, P = [], neu = geplanteBaukosten(S, P)) {
+  const ich = S.ich, h = haushalt(S, ich, 0), A = P.filter(q => q.ok), t = takt(S), bauAlt = projekte(S).reduce((s, p) => s + bauRate(S, p), 0) + wsKosten(S), bauNeu = neu.reduce((s, q) => s + q.rate, 0);
   const steuer = A.filter(q => q.a.art === "steuern").reduce((s, q) => s + (q.a.wert || 0) / 100 * EIGEN[q.a.name][1] * h.bip / 12, 0), prog = A.filter(q => q.a.art === "vorhaben").length * h.bip * .0022 / 12 + A.filter(q => q.a.art === "rat").length * ratSchaetzung(S);
-  const V = heerVorschau(S, ich, t), ein = h.ein + steuer, laufend = h.aus - h.projekte + prog + V.heer - h.heer + V.ersatz - h.ersatz, bau = bauAlt + bauNeu, einmal = A.reduce((s, q) => s + q.k, 0), monat = ein - laufend - bau, altR = bauFaellig(S, t), neuR = neu.reduce((s, q) => s + Math.min(bauKosten(S, ich, q.a.typ), bauRateNeu(S, q.a.typ) * t), 0) + A.filter(q => provArt(q.a)).reduce((s, q) => s + Math.min(provGeld(S, q.a).K, provRateNeu(S, q.a) * t), 0), dev = A.filter(q => q.a.art === "kauf" && !q.a.vk).reduce((s, q) => s + beschaffung(S, q.a).dev, 0);
+  const V = heerVorschau(S, ich, t), ein = h.ein + steuer, laufend = h.aus - h.projekte + prog + V.heer - h.heer + V.ersatz - h.ersatz, bau = bauAlt + bauNeu, einmal = A.reduce((s, q) => s + q.k, 0), monat = ein - laufend - bau, altR = bauFaellig(S, t), neuR = neu.reduce((s, q) => s + (q.endlos ? q.rate * t : Math.min(q.rest, q.rate * t)), 0), dev = A.filter(q => q.a.art === "kauf" && !q.a.vk).reduce((s, q) => s + beschaffung(S, q.a).dev, 0);
   return { ein, laufend, bau, bauAlt, bauNeu, einmal, monat, altR, neuR, runde: (ein - laufend) * t - altR - neuR - einmal, steuer, dev, t, heer: V.heer, ersatz: V.ersatz };
 }
 // Woher das Geld kommt und wohin es geht, ein Monat ohne neue Aktionen. Beide Listen ergeben zusammen genau die Haushaltsprognose
