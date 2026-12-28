@@ -56,7 +56,7 @@ const ratSchaetzung = S => { const K = Object.values(S.kab || {}), g = K.length 
 // Was laufende Bauten in dieser Runde wirklich noch kosten. Wer vor dem Rundenende fertig wird, zahlt nur den offenen Betrag
 function bauFaellig(S, t) {
   const L = wsLaeuft(S), E = wsEnde(S), bis = uhr(S) + t;
-  return [...L].reduce((s, q) => { const rate = wsRate(S, q, L) * t, rest = Math.max(0, q.K - q.bez); return s + (q.endlos ? rate : (E.get(q) ?? Infinity) <= bis ? rest : Math.min(rest, rate)); }, 0)
+  return [...L].reduce((s, q) => { const rate = wsRate(S, q, L, t) * t, rest = Math.max(0, q.K - q.bez); return s + (q.endlos ? rate : (E.get(q) ?? Infinity) <= bis ? rest : Math.min(rest, rate)); }, 0)
     + projekte(S).reduce((s, p) => s + projektFaellig(S, p, t), 0);
 }
 const projektFaellig = (S, p, t) => p.pause ? bauRate(S, p) * t : Math.min(Math.max(0, p.kosten - p.bez) * (p.tempo > 1 ? 1.25 : 1), bauRate(S, p) * t);

@@ -67,7 +67,7 @@ function geldNot(S) { const w = S.w[S.ich], H = kernPlan(S), aus = H.laufend + H
 // --- Vorschau: zwölf Runden mit den heutigen Aufträgen und Steuern, gebucht wie in der echten Runde ---
 function finanzPrognose(S, n = 12, P = []) {
   const c = S.ich, neu = geplanteBaukosten(S, P), H = haushaltsPlan(S, P, neu), t = takt(S), w = { gold: S.w[c].gold - H.einmal, schuld: S.w[c].schuld }, m = uhr(S), E = wsEnde(S), o = [{ r: 0, gold: S.w[c].gold, schuld: S.w[c].schuld, saldo: 0 }], fremd = (S.w[c].goldf || 0) / Math.min(1, t) + (S.w[c].handg || 0);
-  const L = wsLaeuft(S), W = [...L].map(q => ({ rate: wsRate(S, q, L), rest: Math.max(0, q.K - q.bez), bis: E.get(q) ?? Infinity, endlos: q.endlos }))
+  const L = wsLaeuft(S), W = [...L].map(q => ({ rate: wsRate(S, q, L, t), rest: Math.max(0, q.K - q.bez), bis: E.get(q) ?? Infinity, endlos: q.endlos }))
     .concat(projekte(S).map(p => ({ rate: bauRate(S, p), rest: Math.max(0, p.kosten - p.bez) * (p.tempo > 1 ? 1.25 : 1), bis: Infinity, endlos: p.pause })));   // Großprojekte enden, sobald sie bezahlt sind
   for (const q of neu) W.push({ ...q, bis: Infinity });
   const ohneAuftraege = H.ein - H.laufend;

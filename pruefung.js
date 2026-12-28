@@ -1012,6 +1012,19 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
   }
 }
 if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen sind keine Befehle, ruhigere Aufgabenliste
+  { const T = g.neuesSpiel("GER", { schritt: "woche" });
+    g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
+    const q = g.wsVon(T, "GER", "gut")[0];
+    q.f = .8; q.bez = q.K * q.f;
+    const H = g.haushaltsPlan(T), F = g.finanzPrognose(T, 4), basis = (H.ein - H.laufend) * H.t;
+    for (let r = 1; r <= 4; r++) {
+      const vor = q.bez;
+      g.wsSchritt(T, g.leer(), H.t);
+      const ist = q.bez - vor;
+      if (r === 1) soll(Math.abs(H.altR - ist) < .001, "Wochenplan viertelt den offenen Rest");
+      soll(Math.abs(basis - F[r].saldo - ist) < .001, "Falsche Produktionskosten in Woche " + r);
+    }
+  }
   {
     const T = g.neuesSpiel("SWE", { schritt: "quartal" }), b = g.bauVorschlaege(T, 1)[0];
     const a = { art: "bau", ziel: b.i, name: b.k, wert: 1 }, P = g.pruefeListe(T, [a]);
