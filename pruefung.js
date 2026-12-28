@@ -1014,12 +1014,16 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
 if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen sind keine Befehle, ruhigere Aufgabenliste
   {
     const T = g.neuesSpiel("GER", { schritt: "woche" }), a = g.deute(T, "Baut 3 Kasernen").aktionen[0];
-    const vor = JSON.stringify(T.ws), plan = g.provGeld(T, a);
+    const vor = JSON.stringify(T.ws), plan = g.provGeld(T, a), rate = g.provRateNeu(T, a);
     soll(JSON.stringify(T.ws) === vor, "Kostenvorschau verändert die Bauliste");
     const start = T.ws.length;
     g.fuehreProv(T, g.leer(), a);
     const neu = T.ws.slice(start);
     soll(neu.length === 3 && plan.n === neu.length && Math.abs(plan.K - neu.reduce((s, q) => s + q.K, 0)) < .0001, "Gesamtpreis der drei Kasernen stimmt nicht");
+    const aktiv = g.wsLaeuft(T);
+    soll(Math.abs(rate - neu.reduce((s, q) => s + g.wsRate(T, q, aktiv), 0)) < .0001, "Wartende Kaserne in der Monatsrate");
+    const strasse = { art: "bau", name: "strasse", ziel: a.ziel, wert: 1 };
+    soll(!g.provSperre(T, strasse) && g.provRateNeu(T, strasse) === 0, "Straße trotz belegter Baustellen berechnet");
   }
   { const T = g.neuesSpiel("GER", { schritt: "woche" });
     g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
