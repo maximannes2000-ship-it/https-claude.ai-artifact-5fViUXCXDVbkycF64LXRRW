@@ -1099,8 +1099,26 @@ if (teil("77")) {   // Fassung 86: Zählwörter vor Truppen, Baustellen nach Ort
   const S = g.neuesSpiel("GER"), ort = n => g.REG.findIndex(r => r.n === n), D = (t, X = S) => g.deute(X, t), hin = (t, re, X = S) => { const x = D(t, X); soll(x.unklar && re.test(x.rat || ""), t + " → " + JSON.stringify(x).slice(0, 200)); };
   for (const [t, k, n] of [["Bildet zwei Divisionen Infanterie aus", "inf", 2], ["Bildet 3 Divisionen Infanterie aus", "inf", 3], ["Stellt drei Divisionen Panzer auf", "pz", 3], ["Baut zwei Geschwader Jäger", "jaeg", 2], ["Bildet zwei Infanteriedivisionen aus", "inf", 2], ["Bildet zwei Divisionen Infanterie in Bayern aus", "inf", 2]]) { const a = D(t).aktionen; soll(a.length === 1 && a[0].art === "truppe" && a[0].wert === n && (k === "jaeg" || a[0].name.split(":")[0] === k), t + " → " + JSON.stringify(a)); }
   { const T = g.neuesSpiel("GER"); g.fuehreProv(T, g.leer(), { art: "bau", name: "fabrik", ziel: ort("Bayern") }); const st = D("Stoppt den Bau in Bayern", T).aktionen, pa = D("Pausiert den Bau in Bayern", T).aktionen; soll(st.length === 1 && st[0].art === "lenk" && !/nichts/.test(st[0].name) && JSON.stringify(st) !== JSON.stringify(pa), "Baustelle stoppen " + JSON.stringify([st, pa])); hin("Stoppt den Bau in Schlesien", /nichts gebaut/, T); }
+  { const T = g.neuesSpiel("GER");
+    for (const [name, ortsname] of [["fabrik", "Bayern"], ["hof", "Bayern"], ["fabrik", "Schlesien"]]) g.fuehreProv(T, g.leer(), { art: "bau", name, ziel: ort(ortsname) });
+    const Q = g.wsVon(T, "GER", "geb").filter(q => q.i === ort("Bayern"));
+    for (const [text, tat] of [["Pausiert den Bau in München", "pause"], ["Stoppt alle Baustellen in Bayern", "weg"]]) {
+      const A = D(text, T).aktionen;
+      soll(Q.length === 2 && A.length === 2 && Q.every(q => A.some(a => a.art === "lenk" && a.name === `ws:${tat}:${q.id}`)), text + " → " + JSON.stringify(A));
+    }
+  }
   { const a = D("Schickt Panzer an die Grenze zu Frankreich").aktionen, z = +a[0]?.name.split(":")[3]; soll(a.length === 1 && /^arm:zieh/.test(a[0].name) && g.REG[z].nb.some(j => S.b[j] === "FRA"), "Panzer an die Grenze " + JSON.stringify(a)); }
   soll(D("Wir brauchen mehr Strom").aktionen.some(a => a.name === "kraft"), "Mehr Strom"); hin("Sprengt die Brücken", /zerstören/); hin("Baut in jeder Provinz eine Kaserne", /3 besten/); hin("Verkauft Kaffee an die USA", /nicht einzeln/); hin("Kapituliert", /Krieg/);
-  for (const l of ["GER", "POL", "CHN", "BRA", "SWE"]) { const T = l === "GER" ? S : g.neuesSpiel(l); for (const [t, re] of [["Wer hilft mir?", /./], ["Kann ich den Krieg gewinnen?", ["POL", "CHN"].includes(l) ? /als du/ : /./], ["Wer ist mein bester Handelspartner?", /handelst/], ["Welche Rohstoffe habe ich?", /förder/], ["Lohnt sich eine Fabrik?", /Staatskasse/], ["Wie wächst meine Wirtschaft?", /im Jahr/]]) { const a = g.frageAntwort(T, t); soll(a && re.test(a.x) && !/undefined|NaN|Infinity/.test(a.x), l + " " + t + " → " + a?.x); for (const q of a?.T || []) { const d = D(q, T); soll(!d.unklar, l + ": „" + q + "“"); } } }
+  for (const l of ["GER", "POL", "CHN", "BRA", "SWE"]) { const T = l === "GER" ? S : g.neuesSpiel(l); for (const [t, re] of [["Wer hilft mir?", /./], ["Kann ich den Krieg gewinnen?", ["POL", "CHN"].includes(l) ? /(als|wie) du/ : /./], ["Wer ist mein bester Handelspartner?", /handelst/], ["Welche Rohstoffe habe ich?", /förder/], ["Lohnt sich eine Fabrik?", /Staatskasse/], ["Wie wächst meine Wirtschaft?", /im Jahr/]]) { const a = g.frageAntwort(T, t); soll(a && re.test(a.x) && !/undefined|NaN|Infinity/.test(a.x), l + " " + t + " → " + a?.x); for (const q of a?.T || []) { const d = D(q, T); soll(!d.unklar, l + ": „" + q + "“"); } } }
+}
+if (teil("78")) {   // Fassung 87: Reihenfolge und Bündelung im Rundenbericht
+  const S = g.neuesSpiel("GER"), L = [{ t: "Ein Erdbeben trifft Chile. Der Wiederaufbau kostet viel Geld.", w: 1 }, { t: "Brasilien und Argentinien schließen ein Handelsabkommen.", w: 1 }, { t: "Polen nimmt dir Schlesien ab.", w: 3 }, { t: "Deine Forscher erreichen: Betonstraßen. Infrastruktur +2.", w: 1 }, { t: "Frankreich kapituliert.", w: 1 }];
+  const vor = JSON.stringify(L), O = g.ordneMeldungen(S, L), pl = re => O.findIndex(m => re.test(m.t));
+  soll(JSON.stringify(L) === vor, "Originale unverändert"); soll(O.length === L.length && L.every(m => O.some(x => x.t === m.t)), "Keine Meldung verloren");
+  soll(pl(/Schlesien/) === 0 && pl(/Forscher/) < pl(/Chile/) && pl(/Frankreich/) < pl(/Chile/) && pl(/Frankreich/) < pl(/Argentinien/), "Reihenfolge " + O.map(m => m.t).join(" | "));
+  const B = g.buendeln([["Die Sowjetunion", "nimmt Japan Tsitsihar"], ["Deutschland", "nimmt Frankreich Elsass"], ["Die USA", "nehmen Japan Okinawa"], ["Polen", "nimmt dir Schlesien"]].map(([a, b]) => ({ t: `${a} ${b} ab.`, w: 1 })));
+  soll(B.length === 2 && /^An den Fronten: die Sowjetunion nimmt Japan Tsitsihar ab; Deutschland nimmt Frankreich Elsass ab; die USA nehmen Japan Okinawa ab\.$/.test(B[0].t) && /dir Schlesien/.test(B[1].t), "Eroberungen " + JSON.stringify(B));
+  const A = g.buendeln([["91", "Kohle"], ["90", "Stahl"]].map(([p, w]) => ({ t: `Einseitige Abhängigkeit: ${p} % deiner Einfuhr von ${w} kommen aus den USA. Ein zweiter Lieferant senkt das Risiko.`, w: 2 })));
+  soll(A.length === 1 && /bei 2 Waren: Kohle zu 91 % aus den USA, Stahl zu 90 % aus den USA/.test(A[0].t), "Abhängigkeiten " + JSON.stringify(A));
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

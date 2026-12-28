@@ -572,6 +572,16 @@ function messe(S, c) { const w = S.w[c], z = kennzahlen(S, c), n = S.n[c]; retur
 function statistik(S) { const C = Object.keys(LAND).filter(c => S.n[c].lebt && !(S.n[c].exil && !besitz(S, c).length)), ges = C.reduce((s, c) => s + macht(S, c), 0) || 1; S.stat = S.stat.filter(e => e.m !== mon(S)); S.stat.push({ m: mon(S), d: C.map(c => { const v = messe(S, c); v[8] = macht(S, c) / ges * 100; return c + ":" + v.map(x => +(+x).toPrecision(3)).join(","); }).join(";") }); if (S.stat.length > 28) S.stat = S.stat.filter((e, i) => i === 0 || i > S.stat.length - 9 || i % 2 === 0); }
 const statLesen = S => S.stat.map(e => ({ m: e.m, d: Object.fromEntries(e.d.split(";").map(x => { const [c, v] = x.split(":"); return [c, v.split(",").map(Number)]; })) }));
 // Gleichartige Meldungen einer Runde werden zu einer Zeile. Es geht nichts verloren, nur die Wiederholung
+// Reihenfolge der Nachrichten im Bericht: zuerst das eigene Land, dann Kriege, Gegner, Partner, Nachbarn und Mächte. Kleines aus fernen Ländern wandert zu den weiteren Meldungen
+function ordneMeldungen(S, M) {
+  const ich = S.ich, art = {}, rang = c => art[c] ??= krieg(S, ich, c) ? 9 : verb(S, ich, c) ? 7 : grenzt(S, ich, c) ? 6 : MAECHTE.has(c) ? 5 : (S.w[ich].partner?.[c] || 0) > 0 && S.handel[c] ? 2 : 0;
+  return M.map((m, n) => {
+    const t = platt(m.t), C = [...genannt(m.t).l, .../ rote[nr]? armee /.test(t) ? ["SOV"] : []], eigen = C.includes(ich) || / (du|dir|dich|dein\w*|euch|euer|eure\w*) /.test(t) || m.i != null && S.b[m.i] === ich || !C.length && m.w > 0, nah = Math.max(0, ...C.filter(c => c !== ich && LAND[c]).map(rang));
+    const kampf = / (kapituliert|kapitulieren|erklaert .*krieg|erklaeren .*krieg|nimmt .* ab|nehmen .* ab|rueckt|ruecken|frieden|waffenstillstand|befreit|besetzt|erobert) /.test(t), klein = !kampf && / (missernte|skandal|aufschwung|handelsabkommen|wehrpflicht|landesrekord) /.test(t);
+    const w = m.w === 1 && !eigen && nah < 2 && !kampf ? 0 : m.w === 0 && kampf && nah >= 5 ? 1 : m.w;
+    return [{ ...m, w }, w * 10 + (eigen ? 12 : 0) + nah + (kampf ? 10 : 0) - (klein ? 4 : 0), n];
+  }).sort((a, b) => (b[0].w > 2) - (a[0].w > 2) || (b[0].w > 0) - (a[0].w > 0) || b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+}
 function buendeln(L) {
   const F = [
     [/^(.+) ist (in .+|im .+) angekommen\.$/, 3, G => { const O = {}; for (const [m] of G) O[m[2]] = [...O[m[2]] || [], m[1]]; const E = Object.entries(O).sort((a, b) => b[1].length - a[1].length); return [`${G.length} Verbände sind am Ziel: ${E.map(([o, V]) => `${o} ${V.length > 4 ? `${V.length} Verbände` : aufz(V)}`).join("; ")}.`, G.find(x => x[0][2] === E[0][0])[1]]; }],
@@ -579,6 +589,8 @@ function buendeln(L) {
     [/^(.+) freut sich: Das persönliche Ziel „(.+)“ kommt voran\.$/, 3, G => { const A = {}; for (const [m] of G) (A[m[2]] ??= []).push(m[1]); return [`${G.length} Mitglieder deiner Regierung freuen sich, ihre Ziele kommen voran: ${Object.entries(A).map(([z, N]) => `„${z}“ (${aufz(N)})`).join(", ")}.`, G[0][1]]; }],
     [/^(.+) schließen ein Handelsabkommen\.(?: .+ fehlt .+\.)?$/, 3, G => [`${G.length} Handelsabkommen zwischen anderen Ländern: ${G.map(([m]) => m[1].replace(/^Die /, "die ").replace(/^Der /, "der ")).join("; ")}.`, G[0][1]]],
     [/^(.+) erreich(?:t|en): (.+)\. Das ist weltweit das erste Mal\.$/, 3, G => [`Zum ersten Mal in der Welt: ${G.map(([m]) => `${m[2]} (${m[1].replace(/^Die /, "")})`).join(", ")}.`, G[0][1]]],
+    [/^(.+ (?:nimmt|nehmen) (?!dir |uns ).+) ab\.$/, 3, G => [`An den Fronten: ${G.map(([m]) => m[1].replace(/^(Die|Der|Das) /, x => x.toLowerCase()) + " ab").join("; ")}.`, G[0][1]]],
+    [/^Einseitige Abhängigkeit: (\d+) % deiner Einfuhr von (.+?) kommen aus (.+?)\. (.+)$/, 2, G => [`Einseitige Abhängigkeit bei ${G.length} Waren: ${G.map(([m]) => `${m[2]} zu ${m[1]} % aus ${m[3]}`).join(", ")}. ${G[0][0][4]}`, G[0][1]]],
   ];
   const G = F.map(() => []), wo = L.map(x => { for (let j = 0; j < F.length; j++) { const m = F[j][0].exec(x.t); if (m) { G[j].push([m, x]); return j; } } return -1; }), da = new Set(), o = [];
   L.forEach((x, i) => { const j = wo[i]; if (j < 0 || G[j].length < F[j][1]) return o.push(x); if (da.has(j)) return; da.add(j); const [t, q] = F[j][2](G[j]); o.push({ ...q, t, w: Math.max(...G[j].map(y => y[1].w)) }); }); return o;
@@ -724,6 +736,13 @@ function besonderes(S, text) {                                     // Projekte, 
   { const o = orgAusText(S, text); if (o.length) return o; }
   if (/ (stoppt?|beendet?|einstell\w*) | stellt .* ein /.test(t)) { const x = endeAus(S, text); if (x.length) return x; }   // „Stoppt den Verkauf“ ist kein Verkauf
   { const h = handelAus(S, text); if (h.length) return h; }
+  // Eine Baustelle ohne Namen des Gebäudes: alles, was dort gebaut wird
+  { const m = /^ (stoppt|brecht|beendet|pausiert|unterbrecht) (den |die |alle )?(bau|bauten|bauarbeiten|baustellen?|bauprojekte?) (in|bei) .*?( ab)? $/.exec(t);
+    if (m) {
+      const i = regionAus(S, text).find(i => S.b[i] === S.ich), Q = wsVon(S, S.ich).filter(q => q.t === "geb" && q.i === i);
+      if (i != null && Q.length) return Q.map(q => lenkA("ws", /pausiert|unterbrecht/.test(m[1]) ? "pause" : "weg", q.id));
+    }
+  }
   { const x = lenkAus(S, text); if (x.length) return x; }
   { const x = strategieAus(S, text); if (x.length) return x; }
   { const x = provinzAus(S, text); if (x.length) return x; }
@@ -789,8 +808,6 @@ function alltag(S, satz) {
   if (/^ (haltet|behauptet|rettet) \S+.* (um jeden preis|unter allen umstaenden|mit allen mitteln|koste es was es wolle) $/.test(t)) { const i = regionAus(S, s).find(i => S.b[i] === S.ich); if (i != null) return `Schickt alle Truppen nach ${REG[i].n}`; }
   if (/^ (erhoeht|steigert|verbessert|foerdert) (den |die |unsere?n? )?(export|exporte|ausfuhr|ausfuhren|aussenhandel) $/.test(t)) return alltag(S, "Verkauft überschüssige Waren");
   if (/^ (macht|werdet) (das land |unser land |uns |euch )?(reich|reicher|wohlhabend) $/.test(t)) return "Baut die Industrie aus";
-  // Eine Baustelle ohne Namen des Gebäudes: alles, was dort gebaut wird
-  { const m = /^ (stoppt|brecht|beendet|pausiert|unterbrecht) (den |die |alle )?(bau|bauten|bauarbeiten|baustellen?|bauprojekte?) (in|bei) .*?( ab)? $/.exec(t), i = m && regionAus(S, s).find(i => S.b[i] === S.ich), Q = i != null ? [...new Set(wsVon(S, S.ich).filter(q => q.t === "geb" && q.i === i).map(q => q.k))] : []; if (Q.length) return Q.map(k => `${/pausiert|unterbrecht/.test(m[1]) ? "Pausiert" : "Stoppt"} den Bau: ${BAUT[k].n} in ${REG[i].n}`).join(". "); }
   if (/^ (sorgt fuer |wir brauchen |erzeugt |produziert |liefert )?(mehr |genug )(strom|energie|elektrizitaet) $/.test(t)) { const i = bestPlatz(S, "kraft"); return i != null ? bautText("kraft", i) : "Baut ein Kraftwerk"; }
   if (/^ (baut|errichtet) .*atlantikwall /.test(t)) return "Befestigt die Küste";
   if (/^ (kauft|besorgt|beschafft|wir brauchen|wir wollen) /.test(t) && TK.some(k => new RegExp(` ${TYP[k].re.source} `).test(t)) && !land().length && !RK.some(k => t.includes(platt(ROH[k][0])))) return s.replace(/^\s*(Kauft|Besorgt|Beschafft|Wir brauchen|Wir wollen)/i, "Stellt") + " auf";

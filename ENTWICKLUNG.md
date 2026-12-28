@@ -384,6 +384,12 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 87 (2026-12-28, 10-Uhr-Lauf)
+- Pull Request 22 von ChatGPT übernommen: Stoppen, Pausieren und Abbrechen an einem genannten Ort gilt für alle Baustellen dort (`besonderes`).
+- `ordneMeldungen` (regeln.js): Der Rundenbericht ordnet nach Bezug zum eigenen Land, dann Gegner, Verbündete, Nachbarn, Großmächte, Handelspartner. Kriegsnachrichten zählen mehr, ferne Kleinigkeiten wandern zu den weiteren Meldungen. Die Originale im Protokoll bleiben unverändert.
+- `buendeln`: ab drei Eroberungen anderer Länder eine Zeile „An den Fronten“, ab zwei einseitigen Abhängigkeiten eine Zeile. Verluste des eigenen Landes bleiben einzeln.
+- Prüfung Teil 78.
+
 ## Fassung 86 (2026-12-28, 9-Uhr-Lauf)
 - Pull Request 21 von ChatGPT übernommen: Baufortschritt in der Provinzauskunft (`q.f` statt `q.p`).
 - `alltag`: Zählwörter vor Truppen („zwei Divisionen Infanterie“), Baustellen nach Ort stoppen oder pausieren, Panzer an eine Landesgrenze, mehr Strom, Reservisten, Export.
