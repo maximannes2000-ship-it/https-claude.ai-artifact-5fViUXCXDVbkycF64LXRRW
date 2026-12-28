@@ -384,6 +384,13 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 84 (2026-12-28, 7-Uhr-Lauf)
+- auskunft.js `fragenTipps`, oberflaeche.js `zeigFragen`, index.html `#fragen`: Über dem Schreibfeld stehen drei Fragen, die zur Lage passen. Gerade gestellte rücken nach hinten, sobald man schreibt, verschwinden sie.
+- Seite „Armeen“: Filter und Sammelbefehle sind eingeklappt (`vbAuf` merkt sich den Zustand), Auswahlfelder haben überall dieselbe Größe.
+- Menü: „Letzte Runde zurücknehmen“ (vorher „Letzten Befehl“). Die Antwort des Stabs dazu war in Fassung 83 falsch.
+- zwischenziele.js: Ziele ohne Zahlenwert (`wort`) nennen nur die Frist.
+- Prüfung Teil 75.
+
 ## Fassung 83 (2026-12-28, 6-Uhr-Lauf)
 - provinz.js `wsRate(…, t)` (Pull Request 19 von ChatGPT): In Wochenrunden begrenzt der offene Rest erst die Wochenzahlung. Rundenbudget und Finanzkurve nutzen das, Abbuchung und Monatswerte bleiben gleich.
 - regeln.js `alltag`: „Verlegt die Panzer nach …“, „Sammelt die Truppen in …“ und „Teilt die Armee in … auf“ nehmen den passenden Verband vor Ort. „Trainiert die Truppen“ ist ein Manöver, „Gebt Finnland Geld“ eine Finanzhilfe (war Rückgabe von Gebiet).

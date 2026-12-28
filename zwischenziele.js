@@ -18,7 +18,7 @@ const NZIEL = {
 };
 // sit liefert den Auslöser aus der echten Lage oder null. x: Gegenstand, v: Wert jetzt, z: Ziel, m: Frist in Monaten
 const HERAUS = {
-  verlust: { n: (S, h) => `${regName(h.x)} zurückerobern`, sit: (S, c) => { const i = nzRegionen(S, c).filter(j => krieg(S, c, S.b[j])).sort((a, b) => REG[b].v - REG[a].v)[0]; return i == null ? null : { x: +i, v: 0, z: 1, m: 9 }; }, v: (S, c, h) => S.b[h.x] === c ? 1 : 0, f: x => x ? "zurück" : "verloren", t: "Sammle Verbände daneben und prüf zuerst die Versorgung", s: "verbaende", w: 5 },
+  verlust: { n: (S, h) => `${regName(h.x)} zurückerobern`, sit: (S, c) => { const i = nzRegionen(S, c).filter(j => krieg(S, c, S.b[j])).sort((a, b) => REG[b].v - REG[a].v)[0]; return i == null ? null : { x: +i, v: 0, z: 1, m: 9 }; }, v: (S, c, h) => S.b[h.x] === c ? 1 : 0, wort: 1, f: x => x ? "zurück" : "verloren", t: "Sammle Verbände daneben und prüf zuerst die Versorgung", s: "verbaende", w: 5 },
   mangel: { n: (S, h) => `${ROH[h.x][0]} sichern`, sit: (S, c) => { const w = S.w[c], k = gehandelt(S).filter(k => ROH[k][4] >= .02 && (w.deck[k] ?? 1) < .88).sort((a, b) => w.deck[a] - w.deck[b])[0]; return k ? { x: k, v: w.deck[k] * 100, z: 97, m: 6 } : null; }, v: (S, c, h) => (S.w[c].deck[h.x] ?? 1) * 100, f: nzP, t: "Kauf ein, such neue Lieferanten oder bau Bergwerke", s: "markt", w: 3 },
   unruhe: { n: (S, h) => `${regName(h.x)} beruhigen`, sit: (S, c) => { const i = besitz(S, c).filter(j => (S.au?.[j] || 0) >= 48).sort((a, b) => S.au[b] - S.au[a])[0]; return i == null ? null : { x: i, v: S.au[i], z: Math.round(S.au[i] * .8), m: 10 }; }, v: (S, c, h) => S.b[h.x] === c ? S.au?.[h.x] || 0 : 100, ab: 1, f: x => Math.round(x) + " von 100", t: "Gib Rechte, investier dort und wähl eine mildere Verwaltung", s: "regionen", w: 2 },
   schulden: { n: () => "Drohende Überschuldung abwenden", sit: (S, c) => { const q = kennzahlen(S, c).quote; return q > 90 ? { x: "", v: q, z: q * .92, m: 12 } : null; }, v: (S, c) => kennzahlen(S, c).quote, ab: 1, f: nzP, t: "Spar bei großen Posten oder erhöh Einnahmen", s: "sparen", w: 1.5 },
@@ -51,9 +51,9 @@ function nzSchritt(S, L) {
 // Für die Anzeige: laufende Ziele und Herausforderungen mit Fortschritt
 function nzStand(S, c = S.ich) {
   nzStart(S); const N = S.nz[c]; if (!N) return { ziele: [], heraus: [], n: 0, hn: 0, hv: 0 }; const jetzt = nzDat(S), teil = (X, q) => { const v = X.v(S, c, q); return { v, p: nzTeil(X, q, v), jetzt: X.f(v), ziel: X.f(q.z), t: X.t, s: X.s, start: X.f(q.v0) }; };
-  return { n: N.n, hn: N.hn, hv: N.hv, ziele: N.a.map(q => ({ k: q.k, n: NZIEL[q.k].n, lohn: nzLohn(N.st[q.k] || 0), st: (N.st[q.k] || 0) + 1, ...teil(NZIEL[q.k], q) })), heraus: N.hf.map(h => ({ k: h.k, n: HERAUS[h.k].n(S, h), rest: Math.max(.01, h.bis - jetzt), i: typeof h.x === "number" ? h.x : null, ...teil(HERAUS[h.k], h) })) };
+  return { n: N.n, hn: N.hn, hv: N.hv, ziele: N.a.map(q => ({ k: q.k, n: NZIEL[q.k].n, lohn: nzLohn(N.st[q.k] || 0), st: (N.st[q.k] || 0) + 1, ...teil(NZIEL[q.k], q) })), heraus: N.hf.map(h => ({ k: h.k, n: HERAUS[h.k].n(S, h), wort: !!HERAUS[h.k].wort, rest: Math.max(.01, h.bis - jetzt), i: typeof h.x === "number" ? h.x : null, ...teil(HERAUS[h.k], h) })) };
 }
-function nzWarnung(S, add) { if (!S.nz) return; for (const h of nzStand(S).heraus) add(h.rest <= 3 ? 55 : 42, "hf:" + h.k, `${h.n}: noch ${rundenText(S, h.rest)}, Stand ${h.jetzt}, Ziel ${h.ziel}.`, "Ziele öffnen", { seite: "nziele" }); }
+function nzWarnung(S, add) { if (!S.nz) return; for (const h of nzStand(S).heraus) add(h.rest <= 3 ? 55 : 42, "hf:" + h.k, `${h.n}: noch ${rundenText(S, h.rest)}${HERAUS[h.k].wort ? " Zeit" : `, Stand ${h.jetzt}, Ziel ${h.ziel}`}.`, "Ziele öffnen", { seite: "nziele" }); }
 
 // --- Zwei weitere Siegwege: das Bündnis und die Ausgangslage von 1939 ---
 SIEGWEG.buendnis = { n: "Bündnissieg", t: "Führe ein starkes Bündnis, in dem sich alle aufeinander verlassen", b: S => {

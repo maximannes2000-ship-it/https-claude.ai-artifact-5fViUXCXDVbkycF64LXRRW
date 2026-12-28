@@ -189,7 +189,9 @@ claude-share{--claude-color:var(--hell);--claude-background:#33423b;--claude-rad
   #tipps::-webkit-scrollbar{display:none}
   #tipps button{flex:none;max-width:78vw;min-height:44px;border-radius:22px;padding:6px 16px;background:#3a4b43;font:600 17px/1.15 var(--schmal);text-align:left}
   #tipps button:hover{background:#486055}
-  #form{display:flex;gap:8px;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));flex:none}
+  #fragen{flex:0 0 100%;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:8px}#fragen::-webkit-scrollbar{display:none}#fragen[hidden],#app:not(.schreibt) #fragen{display:none}
+  #fragen button{flex:none;min-height:44px;border-radius:22px;padding:6px 14px;background:#3a4b43;color:inherit;font:600 16px/1.15 var(--schmal)}#fragen button:hover{background:#486055}
+  #form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));flex:none}
   #ein{flex:1;resize:none;min-height:50px;max-height:132px;border-radius:12px;border:2px solid var(--linie);background:var(--tief);padding:11px 14px;font-size:16.5px;line-height:1.45;color:var(--hell)}
   #ein::placeholder{color:#9ba595}
   #ein:focus{border-color:var(--rot);outline:0}
@@ -217,6 +219,7 @@ claude-share{--claude-color:var(--hell);--claude-background:#33423b;--claude-rad
   </style>
   <details id="plan" hidden></details>
   <form id="form">
+    <div id="fragen" role="group" aria-label="Fragen an den Stab" hidden></div>
     <textarea id="ein" rows="1" maxlength="1200" aria-label="Dein Befehl" placeholder="Land antippen oder Namen schreiben"></textarea>
     <button id="dazu" type="button" aria-label="Auf die Aktionsliste setzen" disabled>+</button>
     <button id="los" aria-label="Befehl geben" disabled><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
@@ -329,7 +332,7 @@ dialog.ort .nav{margin-right:0}
 </style>
 <dialog id="dAnsicht"><button class="zu" aria-label="Schließen">×</button><h2>Weltkarte</h2><div class="reihe zweier" id="kartenOrte"><button data-ziel="@lage">Lage und Rat</button><button data-ziel="@berichte">Berichte</button><button data-ziel="b_regionen">Provinzen</button><button data-ziel="nziele">Ziele</button><button data-ziel="b_statistiken">Statistik</button><button data-ziel="schnell">Schnellaktionen</button></div><h3>Karte zeigt</h3><div class="reihe zweier" id="ansichtListe"></div><h3>Weitere Karten</h3><div class="reihe zweier" id="ansichtMehr"></div><label class="breit" for="ansichtRoh">Rohstoff einzeln zeigen</label><select id="ansichtRoh"></select></dialog>
 <dialog id="dMenue"><button class="zu" aria-label="Schließen">×</button><h2>Menü</h2>
-  <h3>Konto und Spielstand</h3><div class="reihe zweier"><button data-seite="konto" data-immer="1">Konto</button><button data-seite="speicher" data-immer="1">Speicherplätze</button><button id="mZurueck">Letzten Befehl zurücknehmen</button><button id="mNeu">Neues Spiel beginnen</button></div>
+  <h3>Konto und Spielstand</h3><div class="reihe zweier"><button data-seite="konto" data-immer="1">Konto</button><button data-seite="speicher" data-immer="1">Speicherplätze</button><button id="mZurueck">Letzte Runde zurücknehmen</button><button id="mNeu">Neues Spiel beginnen</button></div>
   <h3>Melden und einstellen</h3><div class="reihe zweier"><button id="mWunsch">Wunsch oder Fehler melden</button><button data-seite="einstellungen">Einstellungen</button><button id="mKI"></button></div>
   <h3>Hilfe</h3><div class="reihe"><button id="mTut">Einführung starten</button></div>
   <details class="hilfe"><summary>So spielst du</summary>
@@ -373,7 +376,7 @@ dialog.ort .nav{margin-right:0}
 .werteb{display:grid;gap:7px;margin:4px 0 12px}.werteb div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:15px;line-height:1.3}.werteb u{grid-column:1/-1;display:block;height:8px;border-radius:2px;background:#dccfa9;text-decoration:none;overflow:hidden}.werteb u i{display:block;height:100%;background:#4d6a5c}.werteb u i.tief{background:var(--stift)}.werteb b{font-weight:600}
 #seite .liste li>details{grid-column:1/-1;flex-basis:100%}
 #seite .zurueck{margin-bottom:12px}#seite .zwei+details,#seite select[data-h]+*{margin-top:8px}.abschluss input,#seite select[data-h],#seite input[data-h]{background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}
-#seite label.breit{display:grid;gap:3px;grid-column:1/-1;margin:8px 0}#seite label.breit input[data-rl],#seite label.breit select{width:100%;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite .liste li>label.breit,#seite .liste li>details,#seite .liste li>.klein{grid-column:1/-1}.stapel{display:grid;gap:6px}
+#seite .zwei>label:has(>select){display:grid;gap:3px;min-width:0;font-size:15px}#seite .zwei>label>select{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite label.breit{display:grid;gap:3px;grid-column:1/-1;margin:8px 0}#seite label.breit input[data-rl],#seite label.breit select{width:100%;min-height:44px;font:inherit;font-size:16px;background:#fffaf0;color:#1d2b27;border:1px solid #6d7b74;border-radius:6px;padding:0 8px;color-scheme:light}#seite .liste li>label.breit,#seite .liste li>details,#seite .liste li>.klein{grid-column:1/-1}.stapel{display:grid;gap:6px}
 .waren,.partner{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
 .waren>button,.partner>li>button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;min-height:48px;padding:9px 11px;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;cursor:pointer}
 .waren small,.partner small{grid-column:1/-1;opacity:.8;line-height:1.4}.waren em,.partner em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}

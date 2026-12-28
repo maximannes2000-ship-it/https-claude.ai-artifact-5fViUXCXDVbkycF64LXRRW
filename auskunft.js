@@ -76,7 +76,7 @@ function lageAntwort(S, t, z, A) {
   if (/ (provinzen|regionen|gebiete) /.test(t) && / (gehoeren|besitze|besitzen|habe ich|haben wir) /.test(t) && !/ wie viele /.test(t)) { const B = besitz(S, c).sort((a, b) => roheBip(S, b) - roheBip(S, a)), f = B.filter(i => REG[i].o !== c); return A(`Dir ${B.length === 1 ? "gehört eine Provinz" : `gehören ${B.length} Provinzen`}, die wirtschaftlich stärksten sind ${orte(B)}.${f.length ? ` Besetzt sind ${f.length}, darunter ${orte(f)}.` : ""} Auf der Karte haben sie deine Farbe.`); }
   if (/ (erhoeh\w*|verbesser\w*|steiger\w*|bekomm\w*) .*stabilitaet | stabilitaet .*(erhoeh\w*|verbesser\w*|steiger\w*|hoeher|besser)\w* | (warum|wieso|weshalb|wie hoch|wie steht) .*stabilitaet /.test(t)) return A(`Die Stabilität liegt bei ${r(p.stab)} von 100. Sie folgt vor allem der Zufriedenheit (${r(p.zufr)}) und der Zustimmung zur Regierung (${r(p.bel)}). Proteste und Umbauten im Staat senken sie.`, bessereLaune(S));
   if (/ (mit wem|welche\w* laend\w*|wer) .*(buendnis|verbuenden|verbuendete\w*) .*(schliessen|eingehen|moeglich|will|wuerde|machen|kann|koennte) | mit wem .*(verbuenden|buendnis) /.test(t)) { const L = Object.keys(LAND).filter(x => x !== c && S.n[x].lebt && !S.n[x].exil && !verb(S, c, x) && !krieg(S, c, x)).map(x => [x, buendnisP(S, x)]).sort((a, b) => b[1] - a[1]).slice(0, 3); if (L.length) return A(`Die beste Aussicht auf ein Bündnis hast du hier: ${aufz(L.map(([x, q]) => `${LAND[x].name} (${r(q * 100)} %)`))}.${L[0][1] < .4 ? " Bessere Beziehungen und Handel erhöhen sie." : ""}`, L[0][1] >= .4 ? `Bietet ${dativ(L[0][0])} ein Bündnis an` : `Verbessert die Beziehungen zu ${dativ(L[0][0])}`); }
-  if (/ runde .*(rueckgaengig|zuruecknehmen|zurueckdrehen|wiederholen|zurueck) /.test(t)) return A("Eine beendete Runde lässt sich nicht zurücknehmen. Vorher kannst du jeden Befehl auf deiner Liste ändern oder löschen.");
+  if (/ runde .*(rueckgaengig|zuruecknehmen|zurueckdrehen|wiederholen|zurueck) /.test(t)) return A("Ja, die letzte Runde: Tipp oben auf das Menü und dann auf „Letzte Runde zurücknehmen“. Das geht, bis du das Spiel neu lädst. Ältere Stände findest du unter „Speicherplätze“.");
   if (/ wann .*krieg .*(vorbei|zu ende|endet|aus) | wie .*krieg .*beende\w* /.test(t)) { const F = feinde(S, c).filter(x => !S.n[x].exil); return A(F.length ? `Du bist im Krieg mit ${aufz(F.map(dativ))}. Er endet, wenn ihr Frieden schließt oder eine Seite kapituliert.` : "Du bist mit niemandem im Krieg. Die anderen Kriege enden, wenn dort Frieden geschlossen wird oder eine Seite kapituliert.", F.length ? `Schließt Frieden mit ${dativ(F[0])}` : ""); }
   if (/ (atombomben?|kernwaffen?) /.test(t)) return A(`Ja, aber erst spät: Dafür musst du die Technik „${techM("bomb")[4]}“ erforschen, und die baut auf „${techM("reak")[4]}“ auf.`);
   if (/ (bringt|bringen|nuetzt|nutzt|macht|wozu|wofuer|bewirkt) /.test(t)) { const q = TECHWORT.find(x => x[1].test(t)), M = q && techM(q[0]); if (M) { const hat = S.w[c].ms.includes(q[0]), laeuft = alleZiele(S, c).includes(q[0]); return A(`${M[4]}: ${M[5]}.${hat ? " Das hast du schon erforscht." : laeuft ? ` Deine Forscher arbeiten daran, noch ${techRund(S, c, M)}.` : techVor(S, c, M).length ? ` Zuerst brauchst du ${aufz(techVor(S, c, M).map(v => `„${techM(v)[4]}“`))}.` : ""}`, hat || laeuft || techVor(S, c, M).length ? "" : `Erforscht gezielt ${M[4]}`); } }
@@ -141,4 +141,16 @@ function frageAntwort(S, text) {
   if (/ (bringt|bringen|macht|nuetzt|nutzt|wozu|wofuer) /.test(t) && !z) { const b = BK.find(k => new RegExp(` (${BAUT[k].re.source}) `).test(t)); if (b) return A(`${BAUT[b].n}: ${BAUT[b].t}. Das gilt je Stufe in der Provinz, in der es steht.`, `${bautText(b, bauVorschlaege(S, 40).find(x => x.k === b)?.i ?? LAND[c].haupt)}`); }
   if (/^ (was (ist|sind|heisst|bedeutet|bringt|bringen)|wozu|wofuer) /.test(t)) { const k = Object.keys(ERKL).find(q => q.split("|").some(n => t.includes(platt(n)))); if (k) return A(`${k.split("|")[0]}: ${ERKL[k]}`); }
   return null;
+}
+// Fragen, die zur Lage passen, zum Antippen im Schreibfenster. alt: schon gestellte Fragen, sie rücken nach hinten
+function fragenTipps(S, alt = [], n = 3) {
+  if (!S?.n?.[S.ich]?.lebt) return []; const c = S.ich, w = S.w[c], p = S.pol[c], krieg_ = feinde(S, c).some(x => !S.n[x].exil), o = [];
+  if (krieg_) o.push("Wer greift mich an?", "Sind meine Truppen versorgt?");
+  if (geldReicht(S) < 12) o.push("Wie steht es um mein Geld?");
+  if (p.zufr < 55) o.push("Warum sind die Menschen unzufrieden?");
+  if (techZiele(S, c).length < forschPlaetze(S, c)) o.push("Welche Forschung lohnt sich?");
+  if (gehandelt(S).some(k => ROH[k][4] >= .02 && (w.deck[k] ?? 1) < .97)) o.push("Welche Rohstoffe fehlen mir?");
+  if (!krieg_) o.push("Wer bedroht mich?");
+  o.push("Welche Gebäude lohnen sich?", "Auf welchem Platz bin ich?", "Mit wem kann ich ein Bündnis schließen?", "Was exportiere ich?", "Wie gewinne ich?");
+  const da = new Set(alt.map(platt)); return [...o.filter(x => !da.has(platt(x))), ...o.filter(x => da.has(platt(x)))].slice(0, n);
 }
