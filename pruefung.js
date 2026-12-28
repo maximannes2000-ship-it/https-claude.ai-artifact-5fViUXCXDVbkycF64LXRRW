@@ -1012,6 +1012,16 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
   }
 }
 if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen sind keine Befehle, ruhigere Aufgabenliste
+  {
+    const T = g.neuesSpiel("SWE", { schritt: "quartal" }), b = g.bauVorschlaege(T, 1)[0];
+    const a = { art: "bau", ziel: b.i, name: b.k, wert: 1 }, P = g.pruefeListe(T, [a]);
+    const H = g.haushaltsPlan(T, P), vor = JSON.stringify(P), F = g.finanzPrognose(T, 12, P);
+    soll(P[0].ok && Math.abs(F[1].saldo - H.runde) < .001, "Geplanter Bau im ersten Quartal zu teuer");
+    const kosten = F.slice(1).reduce((s, f) => s + (H.ein - H.laufend) * H.t - f.saldo, 0);
+    soll(Math.abs(kosten - g.provGeld(T, a).K) < .001 && JSON.stringify(P) === vor, "Bau mehrfach berechnet oder Plan verändert");
+    const D = g.pruefeListe(T, [{ art: "gut", name: "kons", wert: 2, endlos: 1 }]), G = g.haushaltsPlan(T, D);
+    soll(G.bauNeu > 0 && g.finanzPrognose(T, 12, D).slice(1).every(f => Math.abs(f.saldo - G.runde) < .001), "Dauerauftrag im Finanzplan vorzeitig beendet");
+  }
   for (const l of ["ROU", "SWE"]) { const S = g.neuesSpiel(l, { schritt: "quartal" }), A = ["Baut 3 Kasernen", "Startet das Projekt: Industriegebiet"].flatMap(x => g.deute(S, x).aktionen), P = g.pruefeListe(S, A), H = g.haushaltsPlan(S, P), voll = P.filter(q => q.ok && q.a.art === "bau").reduce((s, q) => s + g.provGeld(S, q.a).K, 0);
     soll(voll > 0 && H.neuR <= H.bauNeu * 3 + 1e-9, l + ": Neubau zu teuer"); const v = S.w[l].gold - S.w[l].schuld; g.runde(S, A, 6, g.leer()); const ist = S.w[l].gold - S.w[l].schuld - v; soll(Math.abs(H.runde - ist) < H.ein * 3 * .12, `${l}: Vorschau ${H.runde.toFixed(1)}, Runde ${ist.toFixed(1)}`);
     const q = g.wsVon(S, l, "geb")[0] || g.wsAuf(S, l, { t: "geb", k: "strasse", i: g.LAND[l].haupt, K: 9, d: 2 }); q.f = .95; q.bez = q.K * .95; const F = g.finanzPrognose(S, 1), H2 = g.haushaltsPlan(S); soll(Math.abs(F[1].saldo - H2.runde) < 1e-6, `${l}: Seite und Kurve verschieden`); soll(H2.altR < H2.bauAlt * 3 + 1e-9 && H2.runde >= H2.monat * 3 - 1e-9, l + ": offener Rest nicht beachtet"); }
