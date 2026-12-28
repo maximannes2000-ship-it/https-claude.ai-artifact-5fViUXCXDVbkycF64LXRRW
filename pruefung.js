@@ -1120,5 +1120,24 @@ if (teil("78")) {   // Fassung 87: Reihenfolge und Bündelung im Rundenbericht
   soll(B.length === 2 && /^An den Fronten: die Sowjetunion nimmt Japan Tsitsihar ab; Deutschland nimmt Frankreich Elsass ab; die USA nehmen Japan Okinawa ab\.$/.test(B[0].t) && /dir Schlesien/.test(B[1].t), "Eroberungen " + JSON.stringify(B));
   const A = g.buendeln([["91", "Kohle"], ["90", "Stahl"]].map(([p, w]) => ({ t: `Einseitige Abhängigkeit: ${p} % deiner Einfuhr von ${w} kommen aus den USA. Ein zweiter Lieferant senkt das Risiko.`, w: 2 })));
   soll(A.length === 1 && /bei 2 Waren: Kohle zu 91 % aus den USA, Stahl zu 90 % aus den USA/.test(A[0].t), "Abhängigkeiten " + JSON.stringify(A));
+  { const T = g.neuesSpiel("GER"), H = g.leer();
+    T.hq = { kohle: { USA: 9000, GBR: 1000 }, stahl: { USA: 9100, GBR: 900 } };
+    g.handelMonat(T, H, 1);
+    const W = H.meldungen.filter(m => m.t.startsWith("Einseitige Abhängigkeit:")), Z = g.buendeln(W);
+    soll(W.length === 2 && Z.length === 1 && Z[0].w === 2 && /Kohle zu 90 % aus den USA/.test(Z[0].t) && /Stahl zu 91 % aus den USA/.test(Z[0].t) && !/undefined/.test(Z[0].t), "Warnungen aus dem Handel " + JSON.stringify(Z));
+  }
+}
+if (teil("79")) {   // Fassung 88: Kriegsmeldungen, Forschung und Verträge gebündelt
+  const b = L => g.buendeln(L.map(t => ({ t, w: 1 }))), eins = (L, re, n) => { const B = b(L); soll(B.length === 1 && re.test(B[0].t) && !/undefined|NaN/.test(B[0].t), n + " " + JSON.stringify(B)); };
+  eins(["Kämpfe beschädigen in Dresden: Straßennetz (58 %).", "Kämpfe beschädigen in Schlesien: Bergwerk (41 %) und Kaserne (40 %).", "Bomber aus Großbritannien beschädigen in Schlesien: Kraftwerk (51 %) und Kaserne (12 %).", "Kämpfe beschädigen im Elsass: Werft (9 %)."], /^Neue Schäden an Gebäuden in 3 Provinzen: Dresden: Straßennetz \(58 %\); Schlesien: Bergwerk \(41 %\), Kaserne \(40 %\), Kraftwerk \(51 %\); im Elsass: Werft \(9 %\)\.$/, "Schäden");
+  eins(["4. Korps ist in Mähren abgeschnitten. Der Nachschub wird jeden Monat schlechter.", "6. Korps ist in Mähren abgeschnitten. Der Nachschub wird jeden Monat schlechter.", "11. Korps ist in Tirol abgeschnitten. Der Nachschub wird jeden Monat schlechter."], /^3 Verbände sind abgeschnitten: 4\. Korps und 6\. Korps in Mähren; 11\. Korps in Tirol\. Der Nachschub wird jeden Monat schlechter\.$/, "Abgeschnitten");
+  const see = (o, c, sieg, vw, vs) => `Seegefecht (${o}) gegen ${c}: ${sieg ? "Unsere Schiffe behalten die Oberhand" : "Unsere Schiffe müssen ausweichen"}. Verluste: wir ${vw}, Gegner ${vs} Verbände.`;
+  eins([see("Ärmelkanal", "Großbritannien", 0, "0,5", "0,2"), see("Ärmelkanal", "Frankreich", 1, "0,7", "1,3")], /^2 Seegefechte gegen Großbritannien und Frankreich \(Ärmelkanal\): 1 gewonnen, 1 verloren\. Verluste: wir 1,2, Gegner 1,5 Verbände\.$/, "Seegefechte");
+  eins([see("Ärmelkanal", "Großbritannien", 0, "0,5", "0,2"), see("Biskaya", "Großbritannien", 0, "0,5", "0,3")], /jedes Mal ausweichen/, "Seegefechte ohne Sieg");
+  eins(["1. Luftflotte hat London bombardiert. Getroffen: Eisenbahn.", "2. Luftflotte hat London bombardiert. Getroffen: Kraftwerk und Eisenbahn."], /^Unsere Flieger haben 2-mal bombardiert: London \(Eisenbahn, Kraftwerk\)\.$/, "Bomben");
+  eins(["Die Schweiz und Peru", "Irland und Schweden", "Finnland und Polen"].map(x => x + " versprechen sich Beistand gegen einen Angriff. Anlass ist die Sorge vor Italien."), /^3 neue Beistandsversprechen: die Schweiz und Peru \(Sorge vor Italien\);/, "Beistand");
+  eins(["Deine Forscher erreichen: Betonstraßen. Infrastruktur +2.", "Deine Forscher erreichen: Funk. Das ist weltweit das erste Mal.", "Deine Forscher erreichen: Artillerie Stufe II. Artillerie: neue Einheiten entstehen in Stufe II. Das ist weltweit das erste Mal."], /^Deine Forscher schließen 3 Projekte ab: Betonstraßen \(Infrastruktur \+2\); Funk \(weltweit zuerst\); Artillerie Stufe II \(weltweit zuerst\)\. Neue Einheiten entstehen in der neuen Stufe, vorhandene lassen sich modernisieren\.$/, "Forschung");
+  soll(b(["Kämpfe beschädigen in Dresden: Straßennetz (58 %).", "4. Korps ist in Mähren abgeschnitten. Der Nachschub wird jeden Monat schlechter."]).length === 2, "Einzelne Meldungen bleiben");
+  { const S = g.neuesSpiel("SWE"), i = g.REG.findIndex((r, i) => S.b[i] === "JPN"), L = g.leer(); L.wechsel.push({ i, von: "CHN", alt: "CHN", neu: "JPN" }, { i, von: "CHN", alt: "CHN", neu: "JPN" }); const t = g.frontmeldungen(S, L)[0]?.t || ""; soll(t.split(g.REG[i].n).length === 2, "Provinz doppelt genannt: " + t); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

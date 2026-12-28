@@ -384,6 +384,12 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 88 (2026-12-28, 11-Uhr-Lauf)
+- Pull Request 23 von ChatGPT übernommen: Die Bündelung der Importwarnungen aus Fassung 87 griff nicht, weil die echten Warnungen keinen Zusatzsatz haben.
+- `buendeln`: neue Schäden (ab 3), abgeschnittene Verbände, Seegefechte, Luftangriffe und Durchbrüche (ab 2), eigene Forschung, Beistandsversprechen und Großprojekte (ab 3) in je einer Zeile. Das Protokoll bleibt vollständig.
+- `frontmeldungen`: nennt eine mehrfach umkämpfte Provinz nur einmal.
+- Prüfung Teil 79.
+
 ## Fassung 87 (2026-12-28, 10-Uhr-Lauf)
 - Pull Request 22 von ChatGPT übernommen: Stoppen, Pausieren und Abbrechen an einem genannten Ort gilt für alle Baustellen dort (`besonderes`).
 - `ordneMeldungen` (regeln.js): Der Rundenbericht ordnet nach Bezug zum eigenen Land, dann Gegner, Verbündete, Nachbarn, Großmächte, Handelspartner. Kriegsnachrichten zählen mehr, ferne Kleinigkeiten wandern zu den weiteren Meldungen. Die Originale im Protokoll bleiben unverändert.
