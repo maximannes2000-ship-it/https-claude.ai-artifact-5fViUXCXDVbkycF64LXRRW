@@ -384,6 +384,15 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 90 (2026-12-28, 13-Uhr-Lauf)
+- Anlass: In Maxis Partie löste „Greift Elsass an“ einen Krieg mit sieben Ländern aus. Das Fenster „Runde beenden“ nannte nur „Eine weitere Maßnahme“, der Bericht nannte nur die Türkei.
+- `kriegsWarnung` (leiste.js): neue Gegner und Aussicht unter 40 % stehen unter „Achtung“ und halten auch den Schnellmodus an. `rundenTaten` nennt Angriffe und Kriegserklärungen beim Namen.
+- `erklaere`: Der Eintritt der Verbündeten des Angegriffenen steht jetzt im Bericht, auch wenn der Spieler angreift.
+- `auftrag`: Die KI-Spielleitung erfährt, wer bei einem Angriff eintritt, und beschreibt diese Länder nicht mehr als Beobachter.
+- Pull Request 25 von ChatGPT übernommen: kleine Restvorräte gelten nicht als leer, leere Lager nicht als stabil.
+- Statuswort: Ein verlorener Angriff heißt „Gescheitert“, ein laufender „Gestartet“, bisher stand beide Male „Nicht ausgeführt“. Antippen einer Warnung beim Rundenabschluss löste einen Seitenfehler aus (gleiches Attribut `data-warn`), jetzt `data-rwarn`.
+- Prüfung Teil 81.
+
 ## Fassung 89 (2026-12-28, 12-Uhr-Lauf)
 - Pull Request 24 von ChatGPT übernommen: Verluste in Seegefechten mit zwei Nachkommastellen (`seeZahl`), Summen stimmen auch bei kleinen Beträgen.
 - Seite „Rohstoffe“: Reichweite sinkender Vorräte, rot und oben nur, was unter 97 % gedeckt ist oder kein Jahr reicht (`rohLage`). Vorher war jeder sinkende Vorrat rot. Die Leiste oben bleibt, wie sie ist.

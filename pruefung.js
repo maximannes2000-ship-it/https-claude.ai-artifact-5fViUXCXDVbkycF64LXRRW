@@ -1145,5 +1145,23 @@ if (teil("80")) {   // Fassung 89: Reichweite der Vorräte, in jedem Zeitschritt
   for (const l of ["GER", "BRA", "SWE"]) { const M = {}; for (const sch of ["woche", "monat", "quartal"]) { const S = g.neuesSpiel(l, { schritt: sch }); for (const k of g.gehandelt(S)) { const R = g.rohLage(S, k); soll(R.mon_ >= 0 && !Number.isNaN(R.mon_), l + " " + k + " Reichweite " + R.mon_); soll(R.X.d < 0 || R.mon_ === Infinity || R.mon_ < .05, l + " " + k + " wächst und ist trotzdem begrenzt"); (M[k] ??= []).push(R.mon_); } }
     for (const k in M) { const Z = M[k].filter(x => x < 60); soll(!Z.length || Z.length === 3 && Math.max(...Z) - Math.min(...Z) < Math.max(...Z) * .15 + .5 || Math.min(...Z) > 40, `${l} ${k} je Zeitschritt anders: ${M[k].map(x => x.toFixed(1))}`); } }
   { const S = g.neuesSpiel("GER"), w = S.w.GER, k = g.gehandelt(S).find(k => g.rohLage(S, k).mon_ < Infinity); w.lager[k] = 0; soll(g.rohLage(S, k).eng, "Leerer Vorrat gilt als knapp: " + k); w.lager[k] = 1e6; w.deck[k] = 1; soll(!g.rohLage(S, k).eng, "Voller Vorrat gilt nicht als knapp: " + k); }
+  { const S = g.neuesSpiel("GER"), k = "oel", w = S.w.GER, R = g.rohLage(S, k);
+    w.lager[k] = .04 * R.X.lager / R.mon_;
+    soll(w.lager[k] > 0 && /keine Woche/.test(g.leisteDetail(S, k).satz), "Kleiner Rest als leer gemeldet");
+    w.lager[k] = 0;
+    const D = g.leisteDetail(S, k);
+    soll(D.rot && /leer/.test(D.satz), "Leerer Vorrat bei Fehlbedarf als stabil angezeigt");
+  }
+}
+if (teil("81")) {   // Fassung 90: Warnung vor Krieg und schlechter Aussicht, Eintritt der Verbündeten im Bericht
+  const S = g.neuesSpiel("GER", { schritt: "woche" }); for (const k in S.kriege) if (k.includes("GER")) delete S.kriege[k];
+  const D = g.deute(S, "Greift Elsass an"), P = g.pruefeListe(S, D.aktionen).filter(q => q.ok).map(q => q.a), i = P[0]?.ziel, F = g.kriegsFolge(S, "FRA"), W = g.kriegsWarnung(S, P);
+  soll(P.length === 1 && P[0].art === "angriff" && F.includes("GBR"), "Ausgangslage " + JSON.stringify([P, F]));
+  soll(W[0]?.g === "rot" && /Krieg gegen Frankreich/.test(W[0].t) && /Großbritannien/.test(W[0].t) && W[0].zu.ort === i, "Kriegswarnung " + JSON.stringify(W));
+  soll((g.chance(S, "GER", i) < .4) === /Aussicht/.test(W[1]?.t || ""), "Aussicht " + JSON.stringify(W)); soll(g.rundenTaten(S, P)[0]?.n === "Ein Angriff", "Angriff beim Namen");
+  soll(g.rundenTaten(S, [{ art: "krieg", ziel: "FRA" }])[0]?.n === "Eine Kriegserklärung" && g.kriegsWarnung(S, [{ art: "krieg", ziel: "FRA" }, P[0]]).filter(x => /beginnst/.test(x.t)).length === 1, "Kriegserklärung nur einmal gewarnt");
+  soll(!g.kriegsWarnung(S, [{ art: "industrie" }]).length, "Keine Warnung ohne Krieg"); soll(/Greift er sie an.*Großbritannien/.test(g.auftrag(S, "Greift Elsass an", [])), "KI kennt die neuen Gegner"); soll(!/Greift er sie an/.test(g.auftrag(S, "Baut Straßen", [])), "Kein Hinweis ohne Ziel");
+  const L = g.leer(); g.runde(S, P, 6, L); const T = L.meldungen.map(m => m.t).join(" "); for (const c of F) soll(g.krieg(S, "GER", c) && T.includes(g.LAND[c].name), "Eintritt gemeldet: " + c + " " + T.slice(0, 400)); soll(!g.kriegsWarnung(S, P).some(x => /beginnst/.test(x.t)), "Im Krieg keine zweite Warnung");
+  { const st = (...t) => g.ausfuehrung(["Greift Elsass an"], [{ art: "angriff", zeile: 1 }], t.map(x => ({ t: x, z: 1, gut: / erobert$/.test(x) ? 1 : 0 })))[0].st; soll(st("Krieg gegen Frankreich", "Angriff auf Elsass gescheitert") === "schief" && st("Krieg gegen Frankreich", "Um Elsass wird gekämpft, der Angriff geht nächste Runde weiter") === "lauf" && st("Krieg gegen Frankreich") === "ok" && st("Elsass ist nicht erreichbar") === "nein" && st("Elsass erobert") === "ok", "Statuswort von Angriffen"); soll(g.STATUS.schief === "Gescheitert", "Statuswort"); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;

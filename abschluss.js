@@ -109,7 +109,7 @@ const monatsZahl = n => `${Math.abs(n)} ${Math.abs(n) === 1 ? "Monat" : "Monate"
 function terminText(S, p) { const n = p.plan ?? pEnde(S, p), u = p.plan0 ?? p.seit + p.d, d = n - u; return p.pause ? `pausiert, ursprünglich ${monatName(u)}` : `fertig etwa ${monatName(n)}${d ? `, ursprünglich ${monatName(u)} (${monatsZahl(d)} ${d > 0 ? "später" : "früher"})` : ", wie geplant"}`; }
 
 // --- Status jeder einzelnen Aktion nach dem Abschluss ---
-const STATUS = { ok: "Ausgeführt", lauf: "Gestartet", teil: "Teilweise", nein: "Nicht ausgeführt", unklar: "Nicht verstanden", spaeter: "Verschoben", ohne: "Ohne Wirkung" };
+const STATUS = { ok: "Ausgeführt", lauf: "Gestartet", teil: "Teilweise", nein: "Nicht ausgeführt", unklar: "Nicht verstanden", schief: "Gescheitert", spaeter: "Verschoben", ohne: "Ohne Wirkung" };
 // zeilen: Befehle dieser Runde, A: Aktionen mit zeile (ab 1), erg: Ergebnisse mit z (Zeile), spaeter: Zeilen, die auf der Liste bleiben
 const WARTET = new Map(), warteGrund = x => WARTET.get(x) || "In diesem Bereich waren alle Aktionen vergeben.";
 // Teilt die Aktionsliste: was jetzt läuft und was wartet, weil Aktionen oder Geld fehlen
@@ -118,6 +118,8 @@ function teileListe(S, L, A) {
 }
 function ausfuehrung(zeilen, A, erg, spaeter = []) {
   const o = zeilen.map((x, i) => { const n = i + 1, E = erg.filter(e => e.z === n), K = A.filter(a => a.zeile === n), gut = E.filter(e => e.gut).length, r = [...new Set(E.map(e => e.t))]; if (!K.length && typeof UI !== "undefined" && UI.S && istSparfrage(x)) return { x, st: "ok", r: [sparText(UI.S)] }; if (!K.length) return { x, st: "unklar", r: [(typeof UI !== "undefined" && UI.S ? deute(UI.S, x).rat : "") || "Der Stab konnte diesem Satz keine Maßnahme zuordnen. Nenn ein Land oder eine konkrete Maßnahme."] }; if (!E.length) return { x, st: "ohne", r: ["Das hat in dieser Lage nichts verändert, zum Beispiel weil es schon gilt."] };
+    // Ein Krieg beginnt und ein Angriff läuft auch dann, wenn er kein Erfolg ist
+    const T = E.map(e => e.t || ""), kampf = T.some(t => /^Um .+ wird gekämpft/.test(t)) ? "lauf" : T.some(t => /^Angriff auf .+ gescheitert/.test(t)) ? "schief" : T.every(t => /^Krieg gegen /.test(t)) ? "ok" : ""; if (!gut && kampf) return { x, st: kampf, r };
     return { x, st: gut === E.length ? K.every(a => ["projekt", "vorhaben", "rat", "bau", "gut"].includes(a.art) || a.art === "kauf" && !a.einmal) ? "lauf" : "ok" : gut ? "teil" : "nein", r }; });
   return [...o, ...spaeter.map(x => ({ x, st: "spaeter", r: [warteGrund(x) + " Die Zeile steht weiter auf deiner Aktionsliste."] }))];
 }

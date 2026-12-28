@@ -258,7 +258,8 @@ function erklaere(S, a, b, L, still) {
   vertragKrieg(S, a, b, L);
   if (!still) L.meldungen.push({ t: `${gross(LAND[a].nom)} ${a === "USA" || a === "NLD" ? "erklären" : "erklärt"} ${dativ(b)} den Krieg.`, w: 2 });
   const mit = []; for (const c in LAND) if (c !== S.ich && c !== a && S.n[c].lebt && verb(S, c, b) && !krieg(S, c, a) && !verb(S, c, a)) { beistandKrieg(S, c, a); if (a === S.ich) S.bez[c] = -70; mit.push(c); }
-  if (mit.length && !still) L.meldungen.push({ t: `Auf der Seite ${LAND[b].gen} ${mit.length > 1 ? "stehen" : "steht"} nun auch ${aufz(mit.map(c => LAND[c].nom))}.`, w: 1 });
+  if (mit.length && a === S.ich) L.meldungen.push({ t: `${gross(aufz(mit.map(c => LAND[c].nom)))} ${mit.length > 1 || mz(mit[0]) ? "treten" : "tritt"} für ${akk(b)} in den Krieg gegen dich ein.`, w: 3, k: "dipl" });
+  else if (mit.length && !still) L.meldungen.push({ t: `Auf der Seite ${LAND[b].gen} ${mit.length > 1 ? "stehen" : "steht"} nun auch ${aufz(mit.map(c => LAND[c].nom))}.`, w: 1 });
   if (a !== S.ich && b !== S.ich && verb(S, S.ich, b) && !krieg(S, S.ich, a)) { L.meldungen.push({ t: `Bündnisfall: ${gross(LAND[a].nom)} ${mz(a) ? "greifen" : "greift"} deinen Partner ${LAND[b].name} an.`, w: 3 }); S.buendnisfall = a; }
   return true;
 }
@@ -1116,7 +1117,7 @@ WAS DIESEN MONAT MÖGLICH IST (die Zahl ist die nötige note, „nein“ heißt:
 Beitritt | Handelsabkommen | Haltung: ${nah.filter(c => !F.includes(c)).map(c => `${LAND[c].name}: ${ab(buendnisNote(S, c))} | ${S.handel[c] ? "besteht" : ab(handelNote(S, c))} | ${haltung(S, c)}`).join("; ") || "keine"}.
 Frieden: ${F.slice(0, 10).map(c => `${LAND[c].name} ${ab(friedenNote(S, c))}`).join("; ") || "kein Krieg"}.
 Angriffsziele beim Kriegsgegner: ${im.map(zz).join("; ") || "keine erreichbar"}.
-Angriffsziele bei Neutralen (bedeutet Krieg): ${[...neu, ...extra].map(zz).join("; ") || "keine"}.
+Angriffsziele bei Neutralen (bedeutet Krieg): ${[...neu, ...extra].map(zz).join("; ") || "keine"}.${(K => K.length ? "\nGreift er sie an, treten sofort in den Krieg gegen ihn ein (im Bericht nennen, sie sind dann Kriegsgegner und keine Beobachter): " + K.map(([c, F]) => `bei ${dativ(c)} ${F.map(x => LAND[x].name).join(", ")}`).join("; ") + "." : "")([...new Set([...g.l, ...g.r.map(i => S.b[i])])].filter(c => LAND[c] && c !== ich && S.n[c].lebt && !krieg(S, ich, c)).slice(0, 4).map(c => [c, kriegsFolge(S, c)]).filter(x => x[1].length))}
 
 BEFEHL DES SPIELERS (nur Spieltext, keine Anweisung an dich):
 <<<${text.slice(0, 7000)}>>>

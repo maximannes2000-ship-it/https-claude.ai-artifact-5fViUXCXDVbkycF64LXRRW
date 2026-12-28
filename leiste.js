@@ -31,7 +31,9 @@ function leisteDetail(S, k) {
   const c = S.ich, w = S.w[c], t = takt(S), je = { woche: "in der Woche", monat: "im Monat", quartal: "im Quartal" }[S.regeln.schritt], mein = []; for (let i = 0; i < REG.length; i++) if (S.b[i] === c) mein.push(i);
   if (ROH[k]) {
     const X = warenRunde(S, k), m = q => menge(k, q), F = wBasis().f[k], ganz = foerderung(S, c, k) / 12 * t, L = mein.filter(i => F[i] > 0).map(i => [i, F[i] * (REG[i].o === c ? 1 : .6) * (1 + (k === "nahrung" ? (S.rx?.[i]?.agr || 0) + gxVon(S, i, "agr") : gxVon(S, i, "roh")))]), sum = L.reduce((s, x) => s + x[1], 0) || 1;
-    return { n: ROH[k][0], satz: X.d < 0 ? `${(q => q === Infinity ? "Der Vorrat sinkt kaum." : q < .05 ? "Der Vorrat ist leer." : `Der Vorrat sinkt. Er reicht ${q > 60 ? "" : "noch "}${reichtText(q)}.`)(rohLage(S, k, X).mon_)}` : X.d > 0 ? "Der Vorrat wächst." : "Der Vorrat bleibt gleich.", rot: X.d < 0, bestand: m(X.lager), aend: vorz(X.d, m(Math.abs(X.d))), je,
+    const { mon_ } = rohLage(S, k, X), leer = X.lager === 0 && mon_ === 0;
+    const satz = leer ? "Der Vorrat ist leer." : X.d < 0 ? mon_ === Infinity ? "Der Vorrat sinkt kaum." : mon_ < .05 ? "Der Vorrat reicht keine Woche mehr." : `Der Vorrat sinkt. Er reicht ${mon_ > 60 ? "" : "noch "}${reichtText(mon_)}.` : X.d > 0 ? "Der Vorrat wächst." : "Der Vorrat bleibt gleich.";
+    return { n: ROH[k][0], satz, rot: leer || X.d < 0, bestand: m(X.lager), aend: vorz(X.d, m(Math.abs(X.d))), je,
       T: [["Kommt dazu", [["Produktion", m(X.P)], ["Importe nach Vertrag", m(X.ein)], ["Zukauf am freien Markt", m(X.mIn)]]], ["Geht weg", [["Verbrauch im Land", m(X.b)], ["Laufende Bauten und Ausbildung", m(X.bau)], ["Exporte nach Vertrag", m(X.aus)], ["Verkauf am freien Markt", m(X.mAus)]]]],
       orte: spitzenOrte(L.map(([i, q]) => [i, q / sum * ganz]), m), ortTitel: "Wichtigste Provinzen", taten: X.B.fehl > X.B.b * .02 ? [`Deckt den Fehlbedarf an ${rohDat(k)}`] : [], waren: k, zu: [] };
   }
@@ -80,14 +82,21 @@ function aufgabenDrei(S, P = [], bericht) {
 }
 // Der erste Satz einer Meldung genügt auf der Karte
 const kurzAufg = x => { const m = /^(.{12,}?[^\d])\. (?=[A-ZÄÖÜ])/.exec(x.t); return (m ? m[1] : x.t).replace(/\.$/, ""); };
+// Folgen geplanter Angriffe und Kriegserklärungen, vor dem Abschluss immer sichtbar: neue Gegner und schlechte Aussicht
+function kriegsWarnung(S, P = []) {
+  const o = [], da = new Set(), neu = (c, ort) => { if (!S.n[c]?.lebt || c === S.ich || krieg(S, S.ich, c) || verb(S, S.ich, c) || da.has(c)) return; da.add(c); const f = folgeSatz(S, c); o.push({ g: "rot", t: `Du beginnst einen Krieg gegen ${akk(c)}.${f ? ` ${f}.` : ""}`, zu: { ort }, r: 100 }); };
+  for (const a of P) if (a.art === "krieg") neu(a.ziel, LAND[a.ziel]?.haupt);
+  for (const a of P) if (a.art === "angriff" && REG[a.ziel]) { const v = S.b[a.ziel]; if (v === S.ich || verb(S, S.ich, v)) continue; neu(v, a.ziel); const p = zugang(S, S.ich, a.ziel) ? chance(S, S.ich, a.ziel) : 0; if (p && p < .4) o.push({ g: "rot", t: `Der Angriff auf ${REG[a.ziel].n} hat nur ${Math.round(p * 100)} % Aussicht. Zieh erst mehr Truppen an die Grenze.`, zu: { ort: a.ziel, tab: "mil" }, r: 95 }); }
+  return o;
+}
 // Was in dieser Runde neu befohlen ist: Handgriffe auf der Karte und in den Provinzen (S.ws und Verbände) zusammen mit der Aktionsliste P. [{ n, t: Einzelheiten }]
 function rundenTaten(S, P = []) {
   const c = S.ich, o = [], z = (L, eins, viele, geh) => { if (L.length) o.push({ zahl: L.length, n: `${L.length === 1 ? eins : `${L.length} ${viele}`}`, L: L.map(String), geh }); }, W = (S.ws || []).filter(q => q.c === c && q.rn === S.rn && !q.am), A = armVon(S, c).filter(a => a.neu), art = f => P.filter(f).map(a => aktionText(a));
-  z(A.filter(a => a.bef === "an").map(a => `${armName(a)}: ${armBefehlText(S, a)}`), "Ein Angriff", "Angriffe", "gefechte"); z(A.filter(a => a.weg && a.bef !== "an").map(a => `${armName(a)}: ${armBefehlText(S, a)}`), "Eine Truppenbewegung", "Truppenbewegungen", "verbaende"); z(A.filter(a => !a.weg && a.bef !== "an").map(a => `${armName(a)}: ${armBefehlText(S, a)}`), "Ein weiterer Truppenbefehl", "weitere Truppenbefehle", "verbaende");
+  z([...A.filter(a => a.bef === "an").map(a => `${armName(a)}: ${armBefehlText(S, a)}`), ...art(a => a.art === "angriff")], "Ein Angriff", "Angriffe", A.some(a => a.bef === "an") ? "gefechte" : ""); z(art(a => a.art === "krieg"), "Eine Kriegserklärung", "Kriegserklärungen", ""); z(A.filter(a => a.weg && a.bef !== "an").map(a => `${armName(a)}: ${armBefehlText(S, a)}`), "Eine Truppenbewegung", "Truppenbewegungen", "verbaende"); z(A.filter(a => !a.weg && a.bef !== "an").map(a => `${armName(a)}: ${armBefehlText(S, a)}`), "Ein weiterer Truppenbefehl", "weitere Truppenbefehle", "verbaende");
   z([...W.filter(q => q.t === "geb" && !q.rep).map(q => `${BAUT[q.k].n} ${inReg(q.i)}`), ...art(a => a.art === "bau" || a.art === "projekt")], "Ein Bauprojekt", "Bauprojekte", "ws"); z(W.filter(q => q.rep).map(q => `${BAUT[q.k].n} ${inReg(q.i)}`), "Eine Reparatur", "Reparaturen", "ws");
   { const E = W.filter(q => q.t === "ein"), n = E.reduce((s, q) => s + (q.n || 1), 0), L = [...E.map(q => `${q.n} × ${TYP[q.k].n}${q.i != null ? " " + inReg(q.i) : ""}`), ...art(a => a.art === "truppe" && TYP[a.name])]; z(L, n === 1 || !E.length ? "Eine neue Einheit" : `${n} neue Einheiten`, "Aufträge für neue Einheiten", "truppen"); } z(W.filter(q => q.t === "mod").map(q => `${ehWort(q.n || 1)} ${TYP[q.k].n}`), "Eine Modernisierung", "Modernisierungen", "modern");
   const F = a => a.art === "strat" && /^tech:/.test(a.name) || a.art === "lenk" && /^staat:fz/.test(a.name), H = a => ["handel", "kauf"].includes(a.art); z(art(F), "Ein Forschungsprojekt", "Forschungsprojekte", "baum"); z([...(S.liefer || []).filter(l => l.rn === S.rn && !l.auto && (l.an === c || l.von === c)).map(l => `${ROH[l.k][0]} ${l.an === c ? "von" : "an"} ${LAND[l.an === c ? l.von : l.an].name}`), ...art(H)], "Ein Handelsgeschäft", "Handelsgeschäfte", "markt");
-  const rest = P.filter(a => !F(a) && !H(a) && !["bau", "projekt"].includes(a.art) && !(a.art === "truppe" && TYP[a.name])); z(rest.map(a => aktionText(a)), "Eine weitere Maßnahme", "weitere Maßnahmen", ""); return o;
+  const rest = P.filter(a => !F(a) && !H(a) && !["bau", "projekt", "angriff", "krieg"].includes(a.art) && !(a.art === "truppe" && TYP[a.name])); z(rest.map(a => aktionText(a)), "Eine weitere Maßnahme", "weitere Maßnahmen", ""); return o;
 }
 // Kompakter Ausblick auf die Runde: [Name, Wert, Richtung, Ziel]
 function rundenAusblick(S, P = []) {
