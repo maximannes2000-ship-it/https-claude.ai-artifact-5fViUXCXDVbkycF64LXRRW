@@ -979,6 +979,21 @@ if (teil("70")) {   // Fassung 79: Nichtangriffspakte von 1939, andere Länder k
     const L = g.leer(), bez = S.bez.SOV; soll(g.paktKuendigen(S, "SOV", "GER", L), "Kündigung geht nicht"); soll(L.meldungen.some(x => /kündigt den Nichtangriffspakt mit dir/.test(x.t)) && S.bez.SOV < bez, "Kündigung ohne Meldung oder Wirkung"); soll(g.napGilt(S, "SOV") && S.nap.SOV === g.mon(S) + 3, "Frist falsch"); soll(!g.paktKuendigen(S, "SOV", "GER", L), "Doppelt gekündigt");
     const T = JSON.parse(JSON.stringify(S)); soll(g.napGilt(T, "SOV") && g.paktGilt(T, "SOV", "LTU"), "Pakte überstehen das Laden nicht"); }
   { const S = g.neuesSpiel("SWE"), L = g.leer(), v = g.vb(S, "GER", "SWE") + S.bez.GER; soll(g.paktGilt(S, "GER", "SOV") && !g.napGilt(S, "SOV"), "Pakt unter anderen fehlt"); g.erklaere(S, "GER", "DNK", L); soll(L.meldungen.some(x => /bricht den Nichtangriffspakt mit Dänemark/.test(x.t)) && !g.paktGilt(S, "GER", "DNK") && g.vb(S, "GER", "SWE") + S.bez.GER < v, "Paktbruch anderer ohne Folgen"); }
+  for (const ich of ["GER", "SWE"]) {
+    const S = g.neuesSpiel(ich);
+    g.erklaere(S, "GER", "MNG", g.leer());
+    soll(g.krieg(S, "GER", "SOV") && !g.paktGilt(S, "GER", "SOV"), ich + ": Pakt trotz Bündniseintritt");
+    soll(g.paktGilt(S, "GER", "DNK"), "Unbeteiligter Pakt gelöscht");
+    g.schutzAn(S, "SUI", "DNK");
+    g.erklaere(S, "GER", "SUI", g.leer());
+    soll(g.krieg(S, "GER", "DNK") && !g.paktGilt(S, "GER", "DNK"), ich + ": Pakt trotz Beistand");
+  }
+  {
+    const S = g.neuesSpiel("DNK");
+    g.schutzAn(S, "SUI", "DNK");
+    g.erklaere(S, "GER", "SUI", g.leer());
+    soll(S.bfall && !g.krieg(S, "GER", "DNK") && g.napGilt(S, "GER"), "Offene Beistandsfrage beendet den Pakt");
+  }
   { const S = g.neuesSpiel("GER", { grenzen: "heute" }); soll(!Object.keys(S.nap || {}).length, "Pakte von 1939 in heutigen Grenzen"); }
   { const S = g.neuesSpiel("SWE", { verlauf: "historisch" }); let k = false; for (let q = 0; q < 6; q++) { g.runde(S, [], 6, g.leer()); k ||= g.krieg(S, "SOV", "FIN"); } soll(k, "Pakt verhindert den Winterkrieg im historischen Verlauf"); }
 }
