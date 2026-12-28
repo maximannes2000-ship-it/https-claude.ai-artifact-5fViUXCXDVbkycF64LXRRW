@@ -1162,6 +1162,13 @@ if (teil("81")) {   // Fassung 90: Warnung vor Krieg und schlechter Aussicht, Ei
   soll(g.rundenTaten(S, [{ art: "krieg", ziel: "FRA" }])[0]?.n === "Eine Kriegserklärung" && g.kriegsWarnung(S, [{ art: "krieg", ziel: "FRA" }, P[0]]).filter(x => /beginnst/.test(x.t)).length === 1, "Kriegserklärung nur einmal gewarnt");
   soll(!g.kriegsWarnung(S, [{ art: "industrie" }]).length, "Keine Warnung ohne Krieg"); soll(/Greift er sie an.*Großbritannien/.test(g.auftrag(S, "Greift Elsass an", [])), "KI kennt die neuen Gegner"); soll(!/Greift er sie an/.test(g.auftrag(S, "Baut Straßen", [])), "Kein Hinweis ohne Ziel");
   const L = g.leer(); g.runde(S, P, 6, L); const T = L.meldungen.map(m => m.t).join(" "); for (const c of F) soll(g.krieg(S, "GER", c) && T.includes(g.LAND[c].name), "Eintritt gemeldet: " + c + " " + T.slice(0, 400)); soll(!g.kriegsWarnung(S, P).some(x => /beginnst/.test(x.t)), "Im Krieg keine zweite Warnung");
-  { const st = (...t) => g.ausfuehrung(["Greift Elsass an"], [{ art: "angriff", zeile: 1 }], t.map(x => ({ t: x, z: 1, gut: / erobert$/.test(x) ? 1 : 0 })))[0].st; soll(st("Krieg gegen Frankreich", "Angriff auf Elsass gescheitert") === "schief" && st("Krieg gegen Frankreich", "Um Elsass wird gekämpft, der Angriff geht nächste Runde weiter") === "lauf" && st("Krieg gegen Frankreich") === "ok" && st("Elsass ist nicht erreichbar") === "nein" && st("Elsass erobert") === "ok", "Statuswort von Angriffen"); soll(g.STATUS.schief === "Gescheitert", "Statuswort"); }
+  // Ein offenes Gefecht liefert gut = 1, auch wenn zusätzlich ein Krieg beginnt.
+  for (const x of ["Greift Posen an", "Greift Elsass an"]) {
+    const K = g.neuesSpiel("GER", { schritt: "woche" }), A = g.deuteZeilen(K, [x], x).aktionen, ziel = A[0].ziel;
+    K.wurf[ziel] = g.mitNote(g.chance(K, K.ich, ziel), 6);
+    const E = g.befehl(K, A, 6, g.leer());
+    soll(g.kampfLaeuft(K, ziel) && g.ausfuehrung([x], A, E)[0].st === "lauf", "Laufendes Gefecht bei „" + x + "“");
+  }
+  { const st = (...t) => g.ausfuehrung(["Greift Elsass an"], [{ art: "angriff", zeile: 1 }], t.map(x => ({ t: x, z: 1, gut: / erobert$/.test(x) ? 1 : 0 })))[0].st; soll(st("Krieg gegen Frankreich", "Angriff auf Elsass gescheitert") === "schief" && st("Krieg gegen Frankreich", "Um Elsass wird gekämpft, der Angriff geht nächste Runde weiter") === "lauf" && st("Krieg gegen Frankreich") === "ok" && st("Elsass ist nicht erreichbar") === "nein" && st("Elsass erobert") === "ok" && st("Krieg gegen Frankreich", "Elsass erobert") === "ok" && st("Elsass erobert", "Angriff auf Paris gescheitert") === "teil", "Statuswort von Angriffen"); soll(g.STATUS.schief === "Gescheitert", "Statuswort"); }
 }
 console.log(fehler ? fehler + " Fehler" : "Alles in Ordnung"); process.exitCode = fehler ? 1 : 0;
