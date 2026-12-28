@@ -107,7 +107,8 @@ function wsLaeuft(S, c = S.ich, W = (S.ws || []).filter(q => q.c === c), L = wsL
 }
 const wsV = (S, q) => prioTempo(S, q) * typTempo(q) * (wsBahn(q) === "ein" ? einTempo(S, q.c, q) * (q.c === S.ich && S.kab ? 1 + (minister(S, "verteidigung") - 1) * .4 : 1) * (q.i != null && (spezIst(S, q.i, "ruestung") || TYP[q.k]?.see && spezIst(S, q.i, "hafen")) ? 1.1 : 1) : wsTempo(S, q.c));                // Tempo eines Auftrags, 1 = Plan
 function wsAuf(S, c, q) { S.ws ??= []; S.wnr = (S.wnr || 0) + 1; const x = { id: S.wnr, c, f: 0, bez: 0, seit: mon(S), rn: S.rn, ...q }; S.ws.push(x); return x; }
-const wsRate = (S, q, L = wsLaeuft(S, q.c)) => L.has(q) ? Math.min(q.K - q.bez, q.K / q.d * wsV(S, q) * klemm(q.q ?? 1, .1, 1)) : 0;
+// Bei Wochenrunden darf der offene Rest erst die Wochenzahlung begrenzen.
+const wsRate = (S, q, L = wsLaeuft(S, q.c), t = 1) => L.has(q) ? Math.min((q.K - q.bez) / (q.endlos ? 1 : Math.min(1, t)), q.K / q.d * wsV(S, q) * klemm(q.q ?? 1, .1, 1)) : 0;
 const wsKosten = S => { const L = wsLaeuft(S); return [...L].reduce((s, q) => s + wsRate(S, q, L), 0); };
 const uhr = S => mon(S) + (S.regeln?.schritt === "woche" ? (S.woche || 0) / 4 : 0);       // Spielzeit in Monaten, bei Wochenrunden mit Vierteln
 // Voraussichtliches Ende, auch für Wartende: die Linien arbeiten der Reihe nach ab
