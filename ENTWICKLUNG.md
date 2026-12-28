@@ -384,6 +384,14 @@ Einzelheiten je Phase stehen in PLAN10.md, die Langzeitsimulation in SIMULATION5
 - `ratSperre`: im Frieden kein Rat, dessen Kosten die Kasse übersteigen. `vorschlaege`: im Krieg mit Geldnot ein Spartipp an dritter Stelle. Aufgabe „Bautrupp ist frei“ nicht, wenn die letzte Runde auf Kredit lief.
 - Prüfung Teil 62.
 
+## Fassung 81 (2026-12-28, 4-Uhr-Lauf)
+- abschluss.js `bauFaellig`, `projektFaellig`: `haushaltsPlan` rechnet laufende und neue Bauten je Runde höchstens mit dem offenen Rest (`altR`, `neuR`, `runde`). `bau`, `bauAlt`, `bauNeu` und `monat` bleiben volle Monatsraten. Die Prognose (`finanzPrognose`) beendet auch Großprojekte, sobald sie bezahlt sind.
+- auskunft.js: Antworten zu Bezugsquellen, größten Erzeugern, Aus- und Einfuhr, Kriegen der Welt, Wetter, einzelnen Ministern, lohnenden Bauten, Begriffen und besiegten Ländern. Pull Request 17 von ChatGPT (Truppentypen getrennt zählen).
+- regeln.js `REINEFRAGE`: Eine einzelne Frage ohne Antwort löst nie einen Befehl aus. „Könnt ihr …?“ bleibt ein Befehl.
+- leiste.js `gespannt`: Freie Kasernen sind im Frieden nur bei einem feindseligen, nicht klar schwächeren Nachbarn eine Aufgabe.
+- vertraege.js `eigenerKrieg`: Länder im eigenen Krieg geben seltener Finanzhilfe.
+- Prüfung Teil 72.
+
 ## Fassung 80 (2026-12-28, 3-Uhr-Lauf)
 - wortsinn.js, regeln.js: Sätze berichtigt, die das Gegenteil oder etwas Fremdes auslösten (Geld aus dem Ausland leihen, mehr Rechte, Reparationen im Frieden, Garnison verstärken).
 - auskunft.js: Fragen zu Verträgen, Kosten der Armee, Anzahl je Truppenart, lohnender Forschung, Nutzen eines Gebäudes und unfreundlichen Ländern.

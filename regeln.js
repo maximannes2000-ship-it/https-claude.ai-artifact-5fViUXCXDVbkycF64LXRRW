@@ -833,16 +833,18 @@ function hinweis(S, A) {
   if (/ (polizei|polizisten|geheimpolizei) /.test(t)) return "Eine eigene Polizei gibt es im Spiel nicht. Ruhe schaffst du über zufriedenere Gruppen, zu sehen unter „Regierung“ und „Innenpolitik“.";
   if (/^ (haltet|lasst|bleibt) .*(aus dem krieg|kriegen|konflikten)/.test(t)) return "Im Krieg bist du nur, wenn du ihn erklärst, angegriffen wirst oder ein Bündnis dich hineinzieht. Mehr Sicherheit gibt „Bietet … einen Nichtangriffspakt an“.";
   if (fragtStab(t)) { const V = vorschlaege(S).slice(0, 3); if (V.length) return `Der Stab rät: ${V.map(v => `„${v}“`).join(", ")}. Mit „Macht, was der Stab vorschlägt“ übernimmst du alles.`; }
-  if (/^ (wie|was|warum|wieso|wer|wo|wann|welche\w*) /.test(t)) return "Das klingt wie eine Frage. Zufriedenheit, Geld und Vorräte stehen oben und unter „Wirtschaft“, und die Aufgabenliste sagt dir, was sich lohnt.";
+  if (/^ (wie|was|warum|wieso|wer|wo|wann|welche\w*) /.test(t)) return FRAGERAT;
   if (/ (neutral|neutralitaet) /.test(t)) return "Neutral bist du, solange du keinem Bündnis beitrittst und niemandem den Krieg erklärst. Mehr Sicherheit gibt „Bietet … einen Nichtangriffspakt an“.";
   return "";
 }
+const REINEFRAGE = /^ (wie|was|warum|wieso|weshalb|wer|wen|wem|wo|woran|womit|woher|wohin|wofuer|wozu|wann|welche\w*|kann ich|kann man|soll(te)? (ich|man)|sollen wir|lohnt sich) /, FRAGERAT = "Das klingt wie eine Frage. Zufriedenheit, Geld und Vorräte stehen oben und unter „Wirtschaft“, und die Aufgabenliste sagt dir, was sich lohnt.";
 function deute(S, text) {
   if (new RegExp(`\\b(${WENNWORT})\\b`, "i").test(text)) {   // Bedingtes geschieht nie sofort. Die übrigen Sätze gelten
     const T = ohneFloskel(String(text)).split(/([;!?\n]+|(?<!\b(?:Mio|Mrd|Tsd))\.(?=\s|$))/i), U = T.filter((x, i) => i % 2 || !wennTeile(x)); text = U.length === T.length ? T.join("") : U.filter((x, i) => /\p{L}/u.test(x)).join(". ");
     if (!text.trim()) return { aktionen: [{ art: "moral" }], note: 3, unklar: true, rat: `Befehle mit einer Bedingung gibst du einzeln ein, dann merkt sie sich der Stab. ${BEDBEISPIEL}` };
   }
   const A = String(text).replace(/\b(Mio|Mrd|Tsd)\.(?=\s)/gi, "$1").split(/([;!?\n]+|\.(?=\s|$))/).map((x, i) => i % 2 || x.trim().length < 3 ? x : alltag(S, x.replace(/\b(in|nach|bei) (der|die|unserer|unsere) Hauptstadt(?! (von|der|des)\b)/i, (_, p) => `${p} ${REG[LAND[S.ich].haupt].n}`).replace(/zieh(t|en) (euch|uns) aus (dem|diesem) krieg zur(ü|ue)ck|h(ö|oe)rt? mit dem krieg auf/i, "Beendet den Krieg"))).join(""), W = wegweiser(S, A); if (W) return { aktionen: [{ art: "moral" }], note: 3, unklar: true, rat: W }; const D = deuteText(S, A); if (D.rat) return D;
+  if (!D.unklar && D.aktionen.length && REINEFRAGE.test(platt(A)) && !/[.;!?\n]\s*\S/.test(A)) return { ...D, aktionen: [{ art: "moral" }], unklar: true, rat: hinweis(S, A) || FRAGERAT };   // „Woher bekomme ich Öl?“ darf keine Fabriken bauen
   if (D.unklar && /^ (baut|errichtet) /.test(platt(A)) && !/[.;!?\n]\s*\S/.test(A)) { const E = deuteText(S, A.replace(/[.!\s]+$/, "") + " in der besten Region"); if (!E.unklar) return E; }   // ohne Ortsangabe wählt der Stab den besten Platz
   if (/ (annektier\w*|einverleib\w*|verleibt .* ein) /.test(platt(A)) && D.aktionen.length && D.aktionen.every(a => a.art === "beziehung")) return { ...D, unklar: true };   // freundliche Gespräche wären das Gegenteil
   // Wer etwas beendet, will nicht dasselbe anfangen. Im Zweifel fragt der Stab nach

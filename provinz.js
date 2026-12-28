@@ -133,8 +133,8 @@ const provArt = a => ["bau", "gut", "truppe"].includes(a.art);
 // Bauten, Güter und Ausbildung brauchen keine Aktion: Bautrupps und Werke begrenzen, was zugleich läuft
 const provKat = a => a.art === "bau" || a.art === "gut" || TYP[truppeTeil(a)[0]] ? "" : truppeKat(a);
 function provSperre(S, a) {
-  if (a.art === "truppe") return truppeSperre(S, a); if (a.art === "gut") return !GUT[a.name] ? "Unbekannte Ware" : (S.gut?.[S.ich]?.[a.name] || 0) + wsVon(S, S.ich, "gut").filter(q => q.k === a.name).reduce((s, q) => s + q.n, 0) + mengeA(a) > GUTMAX ? `Mehr als ${GUTMAX} Monate lassen sich nicht lagern` : "";
-  if (a.ziel == null) return "Dafür ist gerade nirgends Platz"; if (S.b[a.ziel] !== S.ich) return "Gehört dir nicht"; return bautSperre(S, a.ziel, a.name, Math.min(mengeA(a), STMAX));
+  if (a.art === "truppe") return truppeSperre(S, a); if (a.art === "gut") return !GUT[a.name] ? "Unbekannte Ware" : !S.b.includes(S.ich) ? OHNELAND : (S.gut?.[S.ich]?.[a.name] || 0) + wsVon(S, S.ich, "gut").filter(q => q.k === a.name).reduce((s, q) => s + q.n, 0) + mengeA(a) > GUTMAX ? `Mehr als ${GUTMAX} Monate lassen sich nicht lagern` : "";
+  if (a.ziel == null) return S.b.includes(S.ich) ? "Dafür ist gerade nirgends Platz" : OHNELAND; if (S.b[a.ziel] !== S.ich) return "Gehört dir nicht"; return bautSperre(S, a.ziel, a.name, Math.min(mengeA(a), STMAX));
 }
 const provGeld = (S, a) => { if (a.art === "gut") return { K: gutKosten(S, S.ich, a.name, mengeA(a)), d: gutDauer(mengeA(a)) }; if (a.art === "truppe") return truppeGeld(S, a); let K = 0; const n = Math.min(mengeA(a), STMAX), b = bautKosten(S, a.ziel, a.name); for (let j = 0; j < n; j++) K += b * (1 + .13 * j); return { K, d: BAUT[a.name].d * 1, n }; };
 const gutDauer = n => Math.max(1, Math.round(n * .5));
