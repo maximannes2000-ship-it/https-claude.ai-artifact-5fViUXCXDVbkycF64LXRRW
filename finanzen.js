@@ -69,12 +69,13 @@ function finanzPrognose(S, n = 12, P = []) {
   const c = S.ich, neu = geplanteBaukosten(S, P), H = haushaltsPlan(S, P, neu), t = takt(S), w = { gold: S.w[c].gold - H.einmal, schuld: S.w[c].schuld }, m = uhr(S), E = wsEnde(S), o = [{ r: 0, gold: S.w[c].gold, schuld: S.w[c].schuld, saldo: 0 }], fremd = (S.w[c].goldf || 0) / Math.min(1, t) + (S.w[c].handg || 0);
   const L = wsLaeuft(S), W = [...L].map(q => ({ rate: wsRate(S, q, L, t), rest: Math.max(0, q.K - q.bez), bis: E.get(q) ?? Infinity, endlos: q.endlos }))
     .concat(projekte(S).map(p => ({ rate: bauRate(S, p), rest: Math.max(0, p.kosten - p.bez) * (p.tempo > 1 ? 1.25 : 1), bis: Infinity, endlos: p.pause })));   // Großprojekte enden, sobald sie bezahlt sind
-  for (const q of neu) W.push({ ...q, bis: Infinity });
+  const neubauten = neubauPlan(S, neu, t);
+  for (const q of neu) if (!q.stufe) W.push({ ...q, bis: Infinity });
   const ohneAuftraege = H.ein - H.laufend;
   if (w.gold < 0) { w.schuld -= w.gold; w.gold = 0; }
   for (let r = 1; r <= n; r++) {
     // Am Bauende nur den offenen Betrag buchen. Daueraufträge laufen weiter.
-    let zahlung = 0;
+    let zahlung = neubauten();
     for (const x of W) {
       if (x.endlos) { zahlung += x.rate * t; continue; }
       const betrag = x.bis <= m + r * t ? x.rest : Math.min(x.rest, x.rate * t);
