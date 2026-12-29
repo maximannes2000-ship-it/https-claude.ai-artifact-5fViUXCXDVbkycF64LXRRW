@@ -93,6 +93,11 @@ function gebaeudePlan(S, neu, t) {
   const geplant = neu.filter(x => x.stufe).map(x => ({ ...x.stufe }));
   const neue = new Set(geplant), dt = Math.min(1, t);
   let offen = alt.concat(geplant);
+  // Wie wsSchritt: Facharbeiter begrenzen das Tempo. Einen bereits erfassten Engpass nicht doppelt abziehen.
+  if (offen.length) {
+    const fach = 1 - mangelVon(S, S.ich, "fa");
+    for (const q of offen) q.q = Math.min(q.q ?? 1, fach);
+  }
   return () => {
     const kosten = { alt: 0, neu: 0 };
     for (let j = 0; j < t && offen.length; j++) {
