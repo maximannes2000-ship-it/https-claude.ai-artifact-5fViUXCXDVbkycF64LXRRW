@@ -54,9 +54,9 @@ function satzKosten(S, D) {
 const ratSchaetzung = S => { const K = Object.values(S.kab || {}), g = K.length ? K.reduce((s, k) => s + (k.gehalt || 0), 0) / K.length : 12; return 5 * g * .6 / 12 * 18 / 1000 * stab_(S); };
 
 // Was laufende Bauten in dieser Runde wirklich noch kosten. Wer vor dem Rundenende fertig wird, zahlt nur den offenen Betrag
-function bauFaellig(S, t) {
+function bauFaellig(S, t, geb = gebaeudePlan(S, [], t)().alt) {
   const L = wsLaeuft(S), E = wsEnde(S), bis = uhr(S) + t;
-  return [...L].reduce((s, q) => { const rate = wsRate(S, q, L, t) * t, rest = Math.max(0, q.K - q.bez); return s + (q.endlos ? rate : (E.get(q) ?? Infinity) <= bis ? rest : Math.min(rest, rate)); }, 0)
+  return geb + [...L].filter(q => q.t !== "geb").reduce((s, q) => { const rate = wsRate(S, q, L, t) * t, rest = Math.max(0, q.K - q.bez); return s + (q.endlos ? rate : (E.get(q) ?? Infinity) <= bis ? rest : Math.min(rest, rate)); }, 0)
     + projekte(S).reduce((s, p) => s + projektFaellig(S, p, t), 0);
 }
 const projektFaellig = (S, p, t) => p.pause ? bauRate(S, p) * t : Math.min(Math.max(0, p.kosten - p.bez) * (p.tempo > 1 ? 1.25 : 1), bauRate(S, p) * t);
@@ -88,30 +88,31 @@ function geplanteBaukosten(S, P) {
   return neu;
 }
 // Quartale laufen wie in rundeRechnen in drei Monatsschritten. Nur die Vorschau wird fortgeschrieben.
-function neubauPlan(S, neu, t) {
-  const offen = neu.filter(x => x.stufe).map(x => ({ ...x }));
-  if (!offen.length) return () => 0;
-  const dt = Math.min(1, t), alt = wsVon(S, S.ich, "geb"), ende = alt.length ? wsEnde(S) : null;
-  let zeit = uhr(S);
+function gebaeudePlan(S, neu, t) {
+  const alt = wsVon(S, S.ich, "geb").filter(q => !q.pause).map(q => ({ ...q }));
+  const geplant = neu.filter(x => x.stufe).map(x => ({ ...x.stufe }));
+  const neue = new Set(geplant), dt = Math.min(1, t);
+  let offen = alt.concat(geplant);
   return () => {
-    let summe = 0;
-    for (let j = 0; j < t && offen.some(x => x.rest > 0); j++) {
-      const liste = alt.filter(q => ende.get(q) > zeit).concat(offen.filter(x => x.rest > 0).map(x => x.stufe));
-      const aktiv = wsLaeuft(S, S.ich, liste);
-      for (const x of offen) {
-        const betrag = Math.min(x.rest, wsRate(S, x.stufe, aktiv, dt) * dt);
-        x.rest -= betrag;
-        summe += betrag;
+    const kosten = { alt: 0, neu: 0 };
+    for (let j = 0; j < t && offen.length; j++) {
+      const aktiv = wsLaeuft(S, S.ich, offen);
+      for (const q of aktiv) {
+        const rest = Math.max(0, q.K - q.bez), rate = wsRate(S, q, aktiv, dt) * dt;
+        // Wie wsSchritt kleine Restbeträge im letzten Schritt mitbezahlen.
+        const betrag = rest - rate < Math.max((q.q ?? 1) > .9 ? .03 * q.K : 0, rate * .12) ? rest : Math.min(rest, rate);
+        kosten[neue.has(q) ? "neu" : "alt"] += betrag;
+        q.bez += betrag;
       }
-      zeit += dt;
+      offen = offen.filter(q => q.bez < q.K);
     }
-    return summe;
+    return kosten;
   };
 }
 function haushaltsPlan(S, P = [], neu = geplanteBaukosten(S, P)) {
   const ich = S.ich, h = haushalt(S, ich, 0), A = P.filter(q => q.ok), t = takt(S), bauAlt = projekte(S).reduce((s, p) => s + bauRate(S, p), 0) + wsKosten(S), bauNeu = neu.reduce((s, q) => s + q.rate, 0);
   const steuer = A.filter(q => q.a.art === "steuern").reduce((s, q) => s + (q.a.wert || 0) / 100 * EIGEN[q.a.name][1] * h.bip / 12, 0), prog = A.filter(q => q.a.art === "vorhaben").length * h.bip * .0022 / 12 + A.filter(q => q.a.art === "rat").length * ratSchaetzung(S);
-  const V = heerVorschau(S, ich, t), ein = h.ein + steuer, laufend = h.aus - h.projekte + prog + V.heer - h.heer + V.ersatz - h.ersatz, bau = bauAlt + bauNeu, einmal = A.reduce((s, q) => s + q.k, 0), monat = ein - laufend - bau, altR = bauFaellig(S, t), neuR = neubauPlan(S, neu, t)() + neu.filter(q => !q.stufe).reduce((s, q) => s + (q.endlos ? q.rate * t : Math.min(q.rest, q.rate * t)), 0), dev = A.filter(q => q.a.art === "kauf" && !q.a.vk).reduce((s, q) => s + beschaffung(S, q.a).dev, 0);
+  const V = heerVorschau(S, ich, t), ein = h.ein + steuer, laufend = h.aus - h.projekte + prog + V.heer - h.heer + V.ersatz - h.ersatz, bau = bauAlt + bauNeu, einmal = A.reduce((s, q) => s + q.k, 0), monat = ein - laufend - bau, geb = gebaeudePlan(S, neu, t)(), altR = bauFaellig(S, t, geb.alt), neuR = geb.neu + neu.filter(q => !q.stufe).reduce((s, q) => s + (q.endlos ? q.rate * t : Math.min(q.rest, q.rate * t)), 0), dev = A.filter(q => q.a.art === "kauf" && !q.a.vk).reduce((s, q) => s + beschaffung(S, q.a).dev, 0);
   return { ein, laufend, bau, bauAlt, bauNeu, einmal, monat, altR, neuR, runde: (ein - laufend) * t - altR - neuR - einmal, steuer, dev, t, heer: V.heer, ersatz: V.ersatz };
 }
 // Woher das Geld kommt und wohin es geht, ein Monat ohne neue Aktionen. Beide Listen ergeben zusammen genau die Haushaltsprognose
