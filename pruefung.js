@@ -1048,6 +1048,19 @@ if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen s
     soll(Math.abs(H.altR - vorher.neuR) < .001 && Math.abs(F[1].saldo - H.runde) < .001, schritt + ": Abweichung nach Auftragserteilung");
     soll(JSON.stringify(T.ws) === vor, "Prognose verändert die Bauliste");
   }
+  {
+    const T = g.neuesSpiel("GER", { schritt: "woche" }), a = g.deute(T, "Baut eine Kaserne").aktionen[0];
+    T.w.GER.qual.fa = g.qualBedarf(T, "GER", "fa") * .6;
+    const plan = g.haushaltsPlan(T, g.pruefeListe(T, [a]));
+    g.fuehreProv(T, g.leer(), a);
+    const q = T.ws[T.ws.length - 1];
+    q.q = .8; // Bisheriges Tempo liegt noch über der aktuellen Facharbeitergrenze.
+    const H = g.haushaltsPlan(T), F = g.finanzPrognose(T, 1);
+    soll(q.q === .8, "Vorschau verändert das gespeicherte Bautempo");
+    g.wsSchritt(T, g.leer(), H.t);
+    soll(q.bez > 0 && Math.abs(plan.neuR - q.bez) < .001 && Math.abs(H.altR - q.bez) < .001, "Facharbeitermangel fehlt in der ersten Baurate");
+    soll(Math.abs((H.ein - H.laufend) * H.t - F[1].saldo - q.bez) < .001, "Finanzkurve ignoriert Facharbeitermangel");
+  }
   { const T = g.neuesSpiel("GER", { schritt: "woche" });
     g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
     const q = g.wsVon(T, "GER", "gut")[0];
