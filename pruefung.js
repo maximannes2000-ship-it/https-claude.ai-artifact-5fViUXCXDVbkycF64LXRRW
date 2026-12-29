@@ -1012,6 +1012,55 @@ if (teil("71")) {   // Fassung 80: Sätze, die das Gegenteil auslösten, Fragen 
   }
 }
 if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen sind keine Befehle, ruhigere Aufgabenliste
+  {
+    const T = g.neuesSpiel("GER", { schritt: "woche" }), a = g.deute(T, "Baut 3 Kasernen").aktionen[0];
+    const vor = JSON.stringify(T.ws), plan = g.provGeld(T, a), rate = g.provRateNeu(T, a);
+    soll(JSON.stringify(T.ws) === vor, "Kostenvorschau verändert die Bauliste");
+    const start = T.ws.length;
+    g.fuehreProv(T, g.leer(), a);
+    const neu = T.ws.slice(start);
+    soll(neu.length === 3 && plan.n === neu.length && Math.abs(plan.K - neu.reduce((s, q) => s + q.K, 0)) < .0001, "Gesamtpreis der drei Kasernen stimmt nicht");
+    const aktiv = g.wsLaeuft(T);
+    soll(Math.abs(rate - neu.reduce((s, q) => s + g.wsRate(T, q, aktiv), 0)) < .0001, "Wartende Kaserne in der Monatsrate");
+    const strasse = { art: "bau", name: "strasse", ziel: a.ziel, wert: 1 };
+    soll(!g.provSperre(T, strasse) && g.provRateNeu(T, strasse) === 0, "Straße trotz belegter Baustellen berechnet");
+  }
+  {
+    const T = g.neuesSpiel("GER", { schritt: "monat" });
+    const A = ["Baut zwei Kasernen in Berlin", "Baut ein Kraftwerk in Berlin"].flatMap(x => g.deute(T, x).aktionen);
+    const P = g.pruefeListe(T, A), H = g.haushaltsPlan(T, P), F = g.finanzPrognose(T, 12, P);
+    const start = T.ws.length;
+    g.befehl(T, A, 6, g.leer());
+    const neu = T.ws.slice(start), aktiv = g.wsLaeuft(T);
+    const rate = neu.reduce((s, q) => s + g.wsRate(T, q, aktiv), 0);
+    soll(neu.length === 3 && Math.abs(H.bauNeu - rate) < .001, "Zwei Befehle belegen dieselben Bauplätze");
+    soll(Math.abs(F[1].saldo - H.runde) < .001, "Wartendes Kraftwerk in der ersten Runde berechnet");
+    const kosten = F.slice(1).reduce((s, f) => s + H.ein - H.laufend - f.saldo, 0);
+    soll(Math.abs(kosten - neu.reduce((s, q) => s + q.K, 0)) < .001, "Wartendes Kraftwerk fehlt oder doppelt berechnet");
+  }
+  for (const schritt of ["woche", "monat", "quartal"]) {
+    const T = g.neuesSpiel("GER", { schritt }), a = g.deute(T, "Baut 3 Kasernen").aktionen[0];
+    const P = g.pruefeListe(T, [a]), vorher = g.haushaltsPlan(T, P);
+    g.fuehreProv(T, g.leer(), a);
+    const vor = JSON.stringify(T.ws), H = g.haushaltsPlan(T), F = g.finanzPrognose(T, 24);
+    const kosten = F.slice(1).reduce((s, f) => s + (H.ein - H.laufend) * H.t - f.saldo, 0);
+    soll(Math.abs(kosten - T.ws.reduce((s, q) => s + q.K - q.bez, 0)) < .001, schritt + ": Wartende Kaserne fehlt in der Finanzkurve");
+    soll(Math.abs(H.altR - vorher.neuR) < .001 && Math.abs(F[1].saldo - H.runde) < .001, schritt + ": Abweichung nach Auftragserteilung");
+    soll(JSON.stringify(T.ws) === vor, "Prognose verändert die Bauliste");
+  }
+  {
+    const T = g.neuesSpiel("GER", { schritt: "woche" }), a = g.deute(T, "Baut eine Kaserne").aktionen[0];
+    T.w.GER.qual.fa = g.qualBedarf(T, "GER", "fa") * .6;
+    const plan = g.haushaltsPlan(T, g.pruefeListe(T, [a]));
+    g.fuehreProv(T, g.leer(), a);
+    const q = T.ws[T.ws.length - 1];
+    q.q = .8; // Bisheriges Tempo liegt noch über der aktuellen Facharbeitergrenze.
+    const H = g.haushaltsPlan(T), F = g.finanzPrognose(T, 1);
+    soll(q.q === .8, "Vorschau verändert das gespeicherte Bautempo");
+    g.wsSchritt(T, g.leer(), H.t);
+    soll(q.bez > 0 && Math.abs(plan.neuR - q.bez) < .001 && Math.abs(H.altR - q.bez) < .001, "Facharbeitermangel fehlt in der ersten Baurate");
+    soll(Math.abs((H.ein - H.laufend) * H.t - F[1].saldo - q.bez) < .001, "Finanzkurve ignoriert Facharbeitermangel");
+  }
   { const T = g.neuesSpiel("GER", { schritt: "woche" });
     g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
     const q = g.wsVon(T, "GER", "gut")[0];

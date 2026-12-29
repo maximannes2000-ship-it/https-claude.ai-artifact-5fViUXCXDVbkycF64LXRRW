@@ -137,13 +137,32 @@ function provSperre(S, a) {
   if (a.art === "truppe") return truppeSperre(S, a); if (a.art === "gut") return !GUT[a.name] ? "Unbekannte Ware" : !S.b.includes(S.ich) ? OHNELAND : (S.gut?.[S.ich]?.[a.name] || 0) + wsVon(S, S.ich, "gut").filter(q => q.k === a.name).reduce((s, q) => s + q.n, 0) + mengeA(a) > GUTMAX ? `Mehr als ${GUTMAX} Monate lassen sich nicht lagern` : "";
   if (a.ziel == null) return S.b.includes(S.ich) ? "Dafür ist gerade nirgends Platz" : OHNELAND; if (S.b[a.ziel] !== S.ich) return "Gehört dir nicht"; return bautSperre(S, a.ziel, a.name, Math.min(mengeA(a), STMAX));
 }
-const provGeld = (S, a) => { if (a.art === "gut") return { K: gutKosten(S, S.ich, a.name, mengeA(a)), d: gutDauer(mengeA(a)) }; if (a.art === "truppe") return truppeGeld(S, a); let K = 0; const n = Math.min(mengeA(a), STMAX), b = bautKosten(S, a.ziel, a.name); for (let j = 0; j < n; j++) K += b * (1 + .13 * j); return { K, d: BAUT[a.name].d * 1, n }; };
+function provGeld(S, a) {
+  if (a.art === "gut") return { K: gutKosten(S, S.ich, a.name, mengeA(a)), d: gutDauer(mengeA(a)) };
+  if (a.art === "truppe") return truppeGeld(S, a);
+  const i = a.ziel, k = a.name, d = BAUT[k].d, max = Math.min(mengeA(a), STMAX);
+  const stufe = T => ({ c: S.ich, t: "geb", i, k, d, bez: 0, K: bautKosten(T, i, k) });
+  const stufen = [stufe(S)];
+  if (max > 1) {
+    // Jede weitere Stufe wie bei fuehreProv mit den zuvor eingeplanten Baustellen bewerten.
+    const plan = { ...S, ws: [...(S.ws || [])] };
+    while (stufen.length < max) {
+      plan.ws.push(stufen[stufen.length - 1]);
+      if (bautSperre(plan, i, k)) break;
+      stufen.push(stufe(plan));
+    }
+  }
+  return { K: stufen.reduce((s, q) => s + q.K, 0), d, n: stufen.length, stufen };
+}
 const gutDauer = n => Math.max(1, Math.round(n * .5));
 function provRateNeu(S, a) {                                        // Kosten im ersten Monat, wenn noch ein Platz frei ist
   const G = provGeld(S, a); if (!G.K) return 0; if (a.art === "truppe") { const [x, y] = truppeTeil(a), q = { c: S.ich, t: x === "mod" ? "mod" : "ein", k: x === "mod" ? y : x, n: x === "mod" ? modEinh(S, S.ich, y, truppeTeil(a)[2]).length : mengeA(a) }; return wsLaeuft(S, S.ich, [...wsVon(S), q]).has(q) ? G.K / G.d * einTempo(S, S.ich, q) : 0; }
-  const b = a.art === "bau" ? "geb" : "gut", frei = wsLinien(S, S.ich)[b] - [...wsLaeuft(S)].filter(q => wsBahn(q) === b).length; if (frei < 1) return 0;
-  if (b === "gut") return G.K / Math.max(1, G.d) * wsTempo(S, S.ich);
-  return G.K / G.n * Math.min(frei, G.n) * Math.min(1, provTempo(S, a) / G.d);
+  if (a.art === "bau") {
+    const aktiv = wsLaeuft(S, S.ich, [...wsVon(S), ...G.stufen]);
+    return G.stufen.reduce((s, q) => s + wsRate(S, q, aktiv), 0);
+  }
+  const frei = wsLinien(S, S.ich).gut - [...wsLaeuft(S)].filter(q => wsBahn(q) === "gut").length;
+  return frei < 1 ? 0 : G.K / Math.max(1, G.d) * wsTempo(S, S.ich);
 }
 const provTempo = (S, a) => a.art === "truppe" ? einTempo(S, S.ich, { k: truppeTeil(a)[0] === "mod" ? truppeTeil(a)[1] : truppeTeil(a)[0] }) : a.art === "bau" ? wsV(S, { t: "geb", c: S.ich, i: a.ziel, k: a.name }) : wsTempo(S, S.ich);
 // Wie wsEnde mit 3 % Resttoleranz, erst beim Umrechnen in Runden aufrunden.
