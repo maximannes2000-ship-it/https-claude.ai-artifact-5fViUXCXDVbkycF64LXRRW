@@ -1038,6 +1038,16 @@ if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen s
     const kosten = F.slice(1).reduce((s, f) => s + H.ein - H.laufend - f.saldo, 0);
     soll(Math.abs(kosten - neu.reduce((s, q) => s + q.K, 0)) < .001, "Wartendes Kraftwerk fehlt oder doppelt berechnet");
   }
+  for (const schritt of ["woche", "monat", "quartal"]) {
+    const T = g.neuesSpiel("GER", { schritt }), a = g.deute(T, "Baut 3 Kasernen").aktionen[0];
+    const P = g.pruefeListe(T, [a]), vorher = g.haushaltsPlan(T, P);
+    g.fuehreProv(T, g.leer(), a);
+    const vor = JSON.stringify(T.ws), H = g.haushaltsPlan(T), F = g.finanzPrognose(T, 24);
+    const kosten = F.slice(1).reduce((s, f) => s + (H.ein - H.laufend) * H.t - f.saldo, 0);
+    soll(Math.abs(kosten - T.ws.reduce((s, q) => s + q.K - q.bez, 0)) < .001, schritt + ": Wartende Kaserne fehlt in der Finanzkurve");
+    soll(Math.abs(H.altR - vorher.neuR) < .001 && Math.abs(F[1].saldo - H.runde) < .001, schritt + ": Abweichung nach Auftragserteilung");
+    soll(JSON.stringify(T.ws) === vor, "Prognose verändert die Bauliste");
+  }
   { const T = g.neuesSpiel("GER", { schritt: "woche" });
     g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
     const q = g.wsVon(T, "GER", "gut")[0];
