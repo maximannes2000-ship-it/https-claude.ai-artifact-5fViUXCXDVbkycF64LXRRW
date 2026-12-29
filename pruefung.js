@@ -1025,6 +1025,19 @@ if (teil("72")) {   // Fassung 81: Vorschau zahlt nur den offenen Rest, Fragen s
     const strasse = { art: "bau", name: "strasse", ziel: a.ziel, wert: 1 };
     soll(!g.provSperre(T, strasse) && g.provRateNeu(T, strasse) === 0, "Straße trotz belegter Baustellen berechnet");
   }
+  {
+    const T = g.neuesSpiel("GER", { schritt: "monat" });
+    const A = ["Baut zwei Kasernen in Berlin", "Baut ein Kraftwerk in Berlin"].flatMap(x => g.deute(T, x).aktionen);
+    const P = g.pruefeListe(T, A), H = g.haushaltsPlan(T, P), F = g.finanzPrognose(T, 12, P);
+    const start = T.ws.length;
+    g.befehl(T, A, 6, g.leer());
+    const neu = T.ws.slice(start), aktiv = g.wsLaeuft(T);
+    const rate = neu.reduce((s, q) => s + g.wsRate(T, q, aktiv), 0);
+    soll(neu.length === 3 && Math.abs(H.bauNeu - rate) < .001, "Zwei Befehle belegen dieselben Bauplätze");
+    soll(Math.abs(F[1].saldo - H.runde) < .001, "Wartendes Kraftwerk in der ersten Runde berechnet");
+    const kosten = F.slice(1).reduce((s, f) => s + H.ein - H.laufend - f.saldo, 0);
+    soll(Math.abs(kosten - neu.reduce((s, q) => s + q.K, 0)) < .001, "Wartendes Kraftwerk fehlt oder doppelt berechnet");
+  }
   { const T = g.neuesSpiel("GER", { schritt: "woche" });
     g.fuehreProv(T, g.leer(), { art: "gut", name: "kons", wert: 6 });
     const q = g.wsVon(T, "GER", "gut")[0];
